@@ -94,7 +94,7 @@ fun HomeScreen(
                     SectionHeader(
                         text = "Up Next",
                         showViewAll = true,
-                        onViewAllClick = { /* Navigate to all */ }
+                        onViewAllClick = { navController.navigate(TideRoutes.REMINDERS) }
                     )
                 }
 

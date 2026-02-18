@@ -1,31 +1,30 @@
 package com.example.tide.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.tide.ui.viewmodel.EventLogViewModel
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,53 +33,120 @@ fun EventLogScreen(
     vm: EventLogViewModel = viewModel()
 ) {
     val events by vm.events.collectAsStateWithLifecycle()
-    val formatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss") }
     val zoneId = remember { ZoneId.systemDefault() }
+    val formatter = remember { DateTimeFormatter.ofPattern("HH:mm:ss.SSS", Locale.getDefault()) }
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Event Log") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+            SecondaryTopBar(
+                title = "Event Log",
+                subtitle = "System event history",
+                onBack = { navController.popBackStack() }
             )
-        }
-    ) { padding ->
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (events.isEmpty()) {
                 item {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("No events yet")
-                    }
+                    EmptyLogState()
                 }
             }
 
-            items(events, key = { "event_${it.id}" }) { event ->
-                val timestamp = event.timestamp
-                    .atZone(zoneId)
-                    .format(formatter)
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Text(
-                        text = "$timestamp · ${event.eventType.name}",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Text(
-                        text = "reminder=${event.reminderId ?: "-"} instance=${event.instanceId ?: "-"}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    if (!event.metadata.isNullOrBlank()) {
-                        Text(text = event.metadata, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+            items(events, key = { it.id }) { event ->
+                LogEntryCard(
+                    time = event.timestamp.atZone(zoneId).format(formatter),
+                    type = event.eventType.name,
+                    metadata = event.metadata
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun LogEntryCard(time: String, type: String, metadata: String?) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                    shape = CircleShape
+                ) {
+                    Text(
+                        text = type.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            
+            val message = when(type) {
+                "SCHEDULE_SET" -> "Reminder schedule updated"
+                "ALARM_FIRED" -> "System alarm triggered"
+                "NOTIF_POSTED" -> "Notification delivered"
+                "DONE" -> "Task marked as completed"
+                "SNOOZE" -> "Notification snoozed"
+                "AUDIT_RUN" -> "Reliability audit finished"
+                else -> "System event: $type"
+            }
+            
+            Text(message, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            
+            if (!metadata.isNullOrBlank()) {
+                Text(
+                    metadata,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+            Spacer(Modifier.width(4.dp))
+            Column {
+                Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyLogState() {
+    Box(modifier = Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(Icons.Default.History, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.surfaceVariant)
+            Text("No events recorded yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
