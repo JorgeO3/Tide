@@ -19,6 +19,9 @@ interface TemplateDao {
     @Query("SELECT * FROM templates WHERE id = :id")
     fun getById(id: String): Flow<TemplateEntity?>
     
+    @Query("SELECT * FROM templates WHERE id = :id")
+    suspend fun getByIdSync(id: String): TemplateEntity?
+    
     @Query("SELECT * FROM templates WHERE isBuiltIn = 1 ORDER BY name ASC")
     fun getBuiltInTemplates(): Flow<List<TemplateEntity>>
     

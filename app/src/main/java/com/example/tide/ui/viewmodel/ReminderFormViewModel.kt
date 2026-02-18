@@ -11,6 +11,7 @@ import com.example.tide.data.entity.RecurrenceUnit
 import com.example.tide.data.entity.ReminderPriority
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.TimezonePolicy
+import com.example.tide.data.entity.converters.RecurrenceRuleConverter
 import com.example.tide.data.repository.ReminderDraft
 import com.example.tide.data.repository.TideServiceLocator
 import com.example.tide.domain.cadence.CadenceEngine
@@ -49,6 +50,7 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
     val events: SharedFlow<ReminderFormEvent> = _events.asSharedFlow()
 
     private var loadedReminderId: String? = null
+    private var loadedTemplateId: String? = null
 
     init {
         viewModelScope.launch {
@@ -89,10 +91,11 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    fun initialize(mode: String, reminderId: String?, initialType: String? = null) {
+    fun initialize(mode: String, reminderId: String?, initialType: String? = null, templateId: String? = null) {
         val editMode = mode.equals("edit", ignoreCase = true)
-        if (loadedReminderId == reminderId && _uiState.value.isEditMode == editMode && initialType == null) return
+        if (loadedReminderId == reminderId && loadedTemplateId == templateId && _uiState.value.isEditMode == editMode && initialType == null) return
         loadedReminderId = reminderId
+        loadedTemplateId = templateId
         
         val startType = initialType?.let {
             runCatching { ReminderType.valueOf(it.uppercase()) }.getOrNull()
@@ -100,29 +103,51 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
 
         _uiState.value = newState(isEditMode = editMode, type = startType)
 
-        if (!editMode || reminderId.isNullOrBlank()) return
-        viewModelScope.launch {
-            val reminder = repository.getReminderSync(reminderId) ?: return@launch
-            val schedule = repository.getScheduleSync(reminderId)
-            val scheduledAt = reminder.dueAt ?: reminder.createdAt
-            updateStateWithPreviews {
-                it.copy(
-                    isEditMode = true,
-                    reminderId = reminder.id,
-                    title = reminder.title,
-                    notes = reminder.notes.orEmpty(),
-                    category = reminder.category,
-                    type = reminder.type,
-                    priority = reminder.priority,
-                    timezonePolicy = reminder.timezonePolicy,
-                    recurrenceUnit = schedule?.recurrenceRule?.unit ?: RecurrenceUnit.MONTHLY,
-                    recurrenceInterval = schedule?.recurrenceRule?.interval?.toString() ?: "1",
-                    advancedRecurrenceType = schedule?.recurrenceRule?.advancedType,
-                    nthWeek = schedule?.recurrenceRule?.nthWeek ?: 1,
-                    nthWeekday = schedule?.recurrenceRule?.nthWeekday ?: DayOfWeek.MONDAY,
-                    scheduledDate = formatDate(scheduledAt),
-                    scheduledTime = formatTime(scheduledAt)
-                )
+        if (editMode && !reminderId.isNullOrBlank()) {
+            viewModelScope.launch {
+                val reminder = repository.getReminderSync(reminderId) ?: return@launch
+                val schedule = repository.getScheduleSync(reminderId)
+                val scheduledAt = reminder.dueAt ?: reminder.createdAt
+                updateStateWithPreviews {
+                    it.copy(
+                        isEditMode = true,
+                        reminderId = reminder.id,
+                        title = reminder.title,
+                        notes = reminder.notes.orEmpty(),
+                        category = reminder.category,
+                        type = reminder.type,
+                        priority = reminder.priority,
+                        timezonePolicy = reminder.timezonePolicy,
+                        recurrenceUnit = schedule?.recurrenceRule?.unit ?: RecurrenceUnit.MONTHLY,
+                        recurrenceInterval = schedule?.recurrenceRule?.interval?.toString() ?: "1",
+                        advancedRecurrenceType = schedule?.recurrenceRule?.advancedType,
+                        nthWeek = schedule?.recurrenceRule?.nthWeek ?: 1,
+                        nthWeekday = schedule?.recurrenceRule?.nthWeekday ?: DayOfWeek.MONDAY,
+                        scheduledDate = formatDate(scheduledAt),
+                        scheduledTime = formatTime(scheduledAt)
+                    )
+                }
+            }
+        } else if (!editMode && !templateId.isNullOrBlank()) {
+            viewModelScope.launch {
+                val template = repository.getTemplateSync(templateId) ?: return@launch
+                val recurrenceRule = template.recurrenceRule?.let { 
+                    RecurrenceRuleConverter().toRecurrenceRule(it)
+                }
+                updateStateWithPreviews {
+                    it.copy(
+                        title = template.title,
+                        notes = template.notes.orEmpty(),
+                        category = template.category,
+                        type = template.type,
+                        priority = ReminderPriority.NORMAL,
+                        recurrenceUnit = recurrenceRule?.unit ?: it.recurrenceUnit,
+                        recurrenceInterval = recurrenceRule?.interval?.toString() ?: it.recurrenceInterval,
+                        advancedRecurrenceType = recurrenceRule?.advancedType,
+                        nthWeek = recurrenceRule?.nthWeek ?: it.nthWeek,
+                        nthWeekday = recurrenceRule?.nthWeekday ?: it.nthWeekday
+                    )
+                }
             }
         }
     }

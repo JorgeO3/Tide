@@ -66,16 +66,6 @@ fun TemplatesScreen(
         topBar = {
             TemplatesTopBar()
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { navController.navigate(TideRoutes.templateForm()) },
-                icon = { Icon(Icons.Rounded.Add, null) },
-                text = { Text(stringResource(R.string.action_add)) },
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary,
-                shape = MaterialTheme.shapes.medium
-            )
-        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
@@ -94,7 +84,7 @@ fun TemplatesScreen(
                         subtitle = template.notes ?: template.category,
                         category = template.category,
                         icon = Icons.Rounded.Layers,
-                        onClick = { vm.applyTemplate(template) },
+                        onClick = { navController.navigate(TideRoutes.reminderForm(mode = "create", templateId = template.id)) },
                         isBuiltIn = true
                     )
                 }
@@ -108,7 +98,7 @@ fun TemplatesScreen(
                         subtitle = template.notes ?: template.category,
                         category = "Custom",
                         icon = Icons.Rounded.DashboardCustomize,
-                        onClick = { vm.applyTemplate(template) },
+                        onClick = { navController.navigate(TideRoutes.reminderForm(mode = "create", templateId = template.id)) },
                         isBuiltIn = false,
                         onEdit = { navController.navigate(TideRoutes.templateForm(template.id)) },
                         onDelete = { templateToDelete = template }

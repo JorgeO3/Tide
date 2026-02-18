@@ -37,6 +37,7 @@ class ReminderRepository(
     fun builtInTemplates(): Flow<List<TemplateEntity>> = database.templateDao().getBuiltInTemplates()
     fun customTemplates(): Flow<List<TemplateEntity>> = database.templateDao().getCustomTemplates()
     fun template(id: String): Flow<TemplateEntity?> = database.templateDao().getById(id)
+    suspend fun getTemplateSync(id: String): TemplateEntity? = database.templateDao().getByIdSync(id)
     fun reminder(reminderId: String): Flow<ReminderEntity?> = database.reminderDao().getById(reminderId)
     fun schedule(reminderId: String): Flow<ScheduleEntity?> = database.scheduleDao().getByReminderId(reminderId)
     fun cadencePresets(): Flow<List<CadencePresetEntity>> = database.cadencePresetDao().getAll()
@@ -110,54 +111,6 @@ class ReminderRepository(
 
         enqueueReconcile("tide_reconcile_after_save")
         return reminderId
-    }
-
-    suspend fun applyTemplate(template: TemplateEntity): String {
-        val reminderId = UUID.randomUUID().toString()
-        val now = Instant.now()
-        val reminder = ReminderEntity(
-            id = reminderId,
-            title = template.title,
-            notes = template.notes,
-            type = template.type,
-            enabled = true,
-            archived = false,
-            category = template.category,
-            priority = ReminderPriority.NORMAL,
-            createdAt = now,
-            updatedAt = now,
-            timezonePolicy = TimezonePolicy.WALL_CLOCK_LOCAL,
-            dueAt = now
-        )
-        database.reminderDao().insert(reminder)
-
-        if (template.type == ReminderType.RECURRING && !template.recurrenceRule.isNullOrBlank()) {
-            val recurrenceRule = RecurrenceRuleConverter().toRecurrenceRule(template.recurrenceRule)
-            val defaultTime = appSettings.defaultTimeOfDay.first()
-            database.scheduleDao().insert(
-                ScheduleEntity(
-                    id = "schedule_$reminderId",
-                    reminderId = reminderId,
-                    recurrenceRule = recurrenceRule,
-                    timeOfDay = defaultTime,
-                    allDay = false
-                )
-            )
-        }
-
-        enqueueReconcile("tide_reconcile_after_template_apply")
-        return reminderId
-    }
-
-    suspend fun markReminderArchived(reminderId: String) {
-        val existing = database.reminderDao().getByIdSync(reminderId) ?: return
-        database.reminderDao().insert(
-            existing.copy(
-                archived = true,
-                updatedAt = Instant.now()
-            )
-        )
-        enqueueReconcile("tide_reconcile_after_archive")
     }
 
     suspend fun saveTemplate(template: TemplateEntity) {

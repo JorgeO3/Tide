@@ -41,18 +41,6 @@ class TemplatesViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun applyTemplate(template: TemplateEntity) {
-        viewModelScope.launch {
-            runCatching {
-                repository.applyTemplate(template)
-            }.onSuccess {
-                _messages.emit("Created from ${template.name}")
-            }.onFailure {
-                _messages.emit("Template failed: ${it.message ?: "Unknown error"}")
-            }
-        }
-    }
-
     fun deleteTemplate(template: TemplateEntity) {
         viewModelScope.launch {
             repository.deleteTemplate(template.id)

@@ -54,6 +54,7 @@ fun ReminderFormScreen(
     mode: String,
     reminderId: String?,
     initialType: String? = null,
+    templateId: String? = null,
     vm: ReminderFormViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -63,8 +64,8 @@ fun ReminderFormScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
-    LaunchedEffect(mode, reminderId, initialType) {
-        vm.initialize(mode = mode, reminderId = reminderId, initialType = initialType)
+    LaunchedEffect(mode, reminderId, initialType, templateId) {
+        vm.initialize(mode = mode, reminderId = reminderId, initialType = initialType, templateId = templateId)
     }
 
     LaunchedEffect(vm) {

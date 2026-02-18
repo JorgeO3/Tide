@@ -135,14 +135,16 @@ fun TideApp(
                         arguments = listOf(
                             navArgument("mode") { type = NavType.StringType; defaultValue = "create" },
                             navArgument("reminderId") { type = NavType.StringType; nullable = true; defaultValue = null },
-                            navArgument("initialType") { type = NavType.StringType; nullable = true; defaultValue = null }
+                            navArgument("initialType") { type = NavType.StringType; nullable = true; defaultValue = null },
+                            navArgument("templateId") { type = NavType.StringType; nullable = true; defaultValue = null }
                         )
                     ) { backStackEntry ->
                         ReminderFormScreen(
                             navController = navController,
                             mode = backStackEntry.arguments?.getString("mode") ?: "create",
                             reminderId = backStackEntry.arguments?.getString("reminderId"),
-                            initialType = backStackEntry.arguments?.getString("initialType")
+                            initialType = backStackEntry.arguments?.getString("initialType"),
+                            templateId = backStackEntry.arguments?.getString("templateId")
                         )
                     }
                     composable(
@@ -172,7 +174,7 @@ fun TideApp(
                         when (action) {
                             "TASK" -> navController.navigate(TideRoutes.reminderForm(initialType = "ONE_SHOT"))
                             "ROUTINE" -> navController.navigate(TideRoutes.reminderForm(initialType = "RECURRING"))
-                            "BLUEPRINT" -> navController.navigate(TideRoutes.TEMPLATE_FORM)
+                            "BLUEPRINT" -> navController.navigate(TideRoutes.templateForm())
                         }
                     }
                 }
