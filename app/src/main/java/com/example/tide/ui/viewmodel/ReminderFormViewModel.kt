@@ -55,15 +55,17 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
             combine(
                 settingsRepository.defaultOneShotCadence,
                 settingsRepository.defaultMonthlyCadence,
-                settingsRepository.defaultYearlyCadence
-            ) { oneShot, monthly, yearly ->
-                Triple(oneShot, monthly, yearly)
-            }.flowOn(Dispatchers.Default).collect { (oneShot, monthly, yearly) ->
+                settingsRepository.defaultYearlyCadence,
+                settingsRepository.use24HourFormat
+            ) { oneShot, monthly, yearly, use24h ->
+                Quadruple(oneShot, monthly, yearly, use24h)
+            }.flowOn(Dispatchers.Default).collect { (oneShot, monthly, yearly, use24h) ->
                 updateStateWithPreviews {
                     it.copy(
                         defaultOneShotCadence = oneShot,
                         defaultMonthlyCadence = monthly,
-                        defaultYearlyCadence = yearly
+                        defaultYearlyCadence = yearly,
+                        use24HourFormat = use24h
                     )
                 }
             }
@@ -244,12 +246,12 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
 
         val cadencePreview = cadenceTimes.map { instant ->
             val label = if (instant == scheduledAt) "Due" else "Alert"
-            "$label | ${formatPreviewInstant(instant)}"
+            "$label | ${formatPreviewInstant(instant, state.use24HourFormat)}"
         }
 
         val recurrenceRule = buildRecurrenceRule(state, scheduledAt)
         val occurrences = if (state.type == ReminderType.ONE_SHOT || recurrenceRule == null) {
-            listOf(formatPreviewInstant(scheduledAt))
+            listOf(formatPreviewInstant(scheduledAt, state.use24HourFormat))
         } else {
             val referenceZone = when (state.timezonePolicy) {
                 TimezonePolicy.WALL_CLOCK_LOCAL -> ZoneId.systemDefault()
@@ -262,7 +264,7 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
                 timeOfDay = scheduledAt.atZone(referenceZone).toLocalTime(),
                 count = 5
             )
-            previewOccurrences.map { formatPreviewInstant(it.toInstant()) }
+            previewOccurrences.map { formatPreviewInstant(it.toInstant(), state.use24HourFormat) }
         }
 
         return state.copy(
@@ -348,10 +350,11 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
         return value.atZone(ZoneId.systemDefault()).toLocalTime().format(TIME_FORMATTER)
     }
 
-    private fun formatPreviewInstant(value: Instant): String {
+    private fun formatPreviewInstant(value: Instant, use24h: Boolean): String {
+        val pattern = if (use24h) "EEE, MMM d yyyy HH:mm" else "EEE, MMM d yyyy h:mm a"
         return value
             .atZone(ZoneId.systemDefault())
-            .format(PREVIEW_FORMATTER)
+            .format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
     }
 
     private fun parseScheduledInstant(date: String, time: String): Instant? {
@@ -374,9 +377,10 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
     companion object {
         private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-        private val PREVIEW_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d yyyy HH:mm")
     }
 }
 
@@ -394,8 +398,8 @@ data class ReminderFormUiState(
     val nthWeek: Int = 1,
     val nthWeekday: DayOfWeek = DayOfWeek.MONDAY,
     val recurrenceInterval: String = "1",
-    val scheduledDate: String = "",
-    val scheduledTime: String = "",
+    val scheduledDate: String = LocalDate.now().toString(),
+    val scheduledTime: String = LocalTime.now().withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("HH:mm")),
     val defaultOneShotCadence: String = "normal",
     val defaultMonthlyCadence: String = "normal",
     val defaultYearlyCadence: String = "strict",
@@ -406,7 +410,8 @@ data class ReminderFormUiState(
     val nextOccurrencesPreview: List<String> = emptyList(),
     val cadencePreview: List<String> = emptyList(),
     val previewError: String? = null,
-    val isSaving: Boolean = false
+    val isSaving: Boolean = false,
+    val use24HourFormat: Boolean = false
 )
 
 sealed interface ReminderFormEvent {

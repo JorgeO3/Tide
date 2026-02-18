@@ -99,7 +99,11 @@ fun ReminderFormScreen(
 
     if (showTimePicker) {
         val time = LocalTime.parse(state.scheduledTime)
-        val timePickerState = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = true)
+        val timePickerState = rememberTimePickerState(
+            initialHour = time.hour, 
+            initialMinute = time.minute, 
+            is24Hour = state.use24HourFormat
+        )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
             confirmButton = {
@@ -172,9 +176,17 @@ fun ReminderFormScreen(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             shape = RoundedCornerShape(12.dp)
                         ) {
+                            val displayTime = remember(state.scheduledTime, state.use24HourFormat) {
+                                if (state.scheduledTime.isBlank()) "--:--"
+                                else runCatching {
+                                    val time = LocalTime.parse(state.scheduledTime)
+                                    val pattern = if (state.use24HourFormat) "HH:mm" else "h:mm a"
+                                    time.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+                                }.getOrDefault(state.scheduledTime)
+                            }
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text("Time", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                Text(state.scheduledTime, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                Text(displayTime, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
