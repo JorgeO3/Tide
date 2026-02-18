@@ -144,13 +144,15 @@ private fun formatRelativeTime(scheduledAt: Instant): String {
     }
 }
 
-// Cached formatters — avoids allocating a new DateTimeFormatter on every call
-private val recurringFormatter24 = DateTimeFormatter.ofPattern("EEE, MMM d HH:mm", Locale.getDefault())
-private val recurringFormatter12 = DateTimeFormatter.ofPattern("EEE, MMM d h:mm a", Locale.getDefault())
+// Factory for formatters — ensures they use the current Locale.getDefault()
+private fun getRecurringFormatter(use24h: Boolean): DateTimeFormatter {
+    val pattern = if (use24h) "EEE, MMM d HH:mm" else "EEE, MMM d h:mm a"
+    return DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
+}
 
 private fun formatNextOccurrence(scheduledAt: Instant?, use24h: Boolean): String {
     if (scheduledAt == null) return "Next: not scheduled"
-    val formatter = if (use24h) recurringFormatter24 else recurringFormatter12
+    val formatter = getRecurringFormatter(use24h)
     return buildString {
         append("Next: ")
         append(formatRelativeTime(scheduledAt))

@@ -8,10 +8,6 @@
     <string name="nav_blueprints">Blueprints</string>
     <string name="nav_preferences">Settings</string>
 
-    <!-- Screen Titles & Subtitles -->
-    <string name="screen_overview_title">Overview</string>
-    <string name="screen_overview_subtitle">Your daily tide</string>
-    
     <string name="screen_schedule_title">Schedule</string>
     <string name="screen_schedule_subtitle">Manage tasks and routines</string>
     
@@ -65,7 +61,6 @@
     <string name="label_channels">Notification channels</string>
     <string name="label_maintenance">Maintenance</string>
     <string name="label_options">Options</string>
-    <string name="label_security">Security notice</string>
     <string name="label_backup">Backup</string>
     <string name="label_restore">Restore</string>
     <string name="label_backup_desc">Save your reminders and settings to a secure file.</string>
@@ -79,12 +74,9 @@
     <string name="action_create">Create</string>
     <string name="action_edit">Edit</string>
     <string name="action_remove">Remove</string>
-    <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_confirm">Confirm</string>
     <string name="action_apply">Apply</string>
     <string name="action_done">Done</string>
-    <string name="action_mark_done">Mark as done</string>
     <string name="action_snooze">Snooze</string>
     <string name="action_add">Add</string>
     <string name="action_fix">Fix</string>
@@ -110,7 +102,6 @@
     <string name="reliability_attention_required">Attention required</string>
     <string name="reliability_healthy_desc">All reminder systems are operational.</string>
     <string name="reliability_warning_desc">Some settings might delay reminders.</string>
-    <string name="reliability_force_stop_warning">App was force-stopped. Schedule rebuilt on launch.</string>
     <string name="backup_security_note">Your backups are encrypted. You will need your master key to restore them.</string>
 
     <!-- Placeholders & Hints -->
@@ -118,7 +109,6 @@
     <string name="placeholder_notes">Add some notes (optional)</string>
     <string name="placeholder_blueprint_name">Blueprint name</string>
     <string name="placeholder_blueprint_desc">e.g. Daily Medication</string>
-    <string name="placeholder_search_schedule">Search schedule…</string>
     <string name="placeholder_requires_attention">Requires attention soon</string>
 
     <!-- Empty States -->
@@ -146,7 +136,7 @@
     <string name="settings_label_one_shot">One-shot</string>
     <string name="settings_label_monthly">Monthly</string>
     <string name="settings_label_yearly">Yearly</string>
-    <string name="settings_days_label">Days (7-365)</string>
+    <string name="settings_days_label">Days (7–365)</string>
     <string name="settings_offsets_label">Offsets (e.g. -1d, 0h)</string>
     <string name="settings_custom_cadence_title">Custom %1$s Cadence</string>
 

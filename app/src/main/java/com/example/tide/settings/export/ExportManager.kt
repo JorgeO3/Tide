@@ -2,6 +2,7 @@ package com.example.tide.settings.export
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import com.example.tide.data.TideDatabase
@@ -62,7 +63,7 @@ class ExportManager(private val context: Context) {
                     root.toString(2)
                 }
 
-                val targetUri = Uri.parse(uri)
+                val targetUri = uri.toUri()
                 context.contentResolver.openOutputStream(targetUri)?.bufferedWriter()?.use { writer ->
                     writer.write(payload)
                 } ?: error("Unable to open export destination.")
@@ -75,7 +76,7 @@ class ExportManager(private val context: Context) {
     suspend fun importFromJson(uri: String, conflictPolicy: ConflictPolicy): Result<String> {
         return withContext(Dispatchers.IO) {
             runCatching {
-                val sourceUri = Uri.parse(uri)
+                val sourceUri = uri.toUri()
                 val payload = context.contentResolver.openInputStream(sourceUri)?.bufferedReader()?.use { it.readText() }
                     ?: error("Unable to open import source.")
                 val decodedPayload = if (ExportCrypto.isEncryptedPayload(payload)) {

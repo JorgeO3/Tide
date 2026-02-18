@@ -1,15 +1,19 @@
 package com.example.tide.data.repository
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.example.tide.data.TideDatabase
 
 object TideServiceLocator {
+    @SuppressLint("StaticFieldLeak")
     @Volatile
     private var reminderRepository: ReminderRepository? = null
 
+    @SuppressLint("StaticFieldLeak")
     @Volatile
     private var settingsRepository: SettingsRepository? = null
 
+    @SuppressLint("StaticFieldLeak")
     @Volatile
     private var reliabilityRepository: ReliabilityRepository? = null
 
