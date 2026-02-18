@@ -75,4 +75,24 @@ class ReminderRepositoryTest {
 
         verify { workManager.enqueueUniqueWork(any<String>(), any<ExistingWorkPolicy>(), any<androidx.work.OneTimeWorkRequest>()) }
     }
+
+    @Test
+    fun `when deleteReminder is called, then all related entities are removed and sync is triggered`() = runTest {
+        val reminderId = "to-delete"
+        
+        coEvery { reminderDao.delete(reminderId) } returns Unit
+        coEvery { scheduleDao.deleteByReminderId(reminderId) } returns Unit
+        coEvery { scheduledInstanceDao.deleteByReminderId(reminderId) } returns Unit
+        every { workManager.enqueueUniqueWork(any<String>(), any<ExistingWorkPolicy>(), any<androidx.work.OneTimeWorkRequest>()) } returns mockk()
+
+        repository.deleteReminder(reminderId)
+
+        coVerify { 
+            reminderDao.delete(reminderId)
+            scheduleDao.deleteByReminderId(reminderId)
+            scheduledInstanceDao.deleteByReminderId(reminderId)
+        }
+        
+        verify { workManager.enqueueUniqueWork("tide_reconcile", any<ExistingWorkPolicy>(), any<androidx.work.OneTimeWorkRequest>()) }
+    }
 }

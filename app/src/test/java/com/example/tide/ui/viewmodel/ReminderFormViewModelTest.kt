@@ -114,4 +114,24 @@ class ReminderFormViewModelTest {
             (event is ReminderFormEvent.Message && (event as ReminderFormEvent.Message).value == "Title required") shouldBe true
         }
     }
+
+    @Test
+    fun `when save fails with exception, then isSaving becomes false and error message is emitted`() = runTest {
+        viewModel.initialize(mode = "create", reminderId = null)
+        viewModel.updateTitle("Faulty Reminder")
+        
+        coEvery { reminderRepository.saveReminder(any()) } throws RuntimeException("Database error")
+
+        viewModel.events.test {
+            viewModel.save()
+            
+            // First verifying isSaving=true might be tricky in a test without pauses, 
+            // but we can verify it ends up false
+            
+            val event = awaitItem()
+            (event is ReminderFormEvent.Message && event.value.contains("Database error")) shouldBe true
+            
+            viewModel.uiState.value.isSaving shouldBe false
+        }
+    }
 }
