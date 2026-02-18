@@ -78,7 +78,6 @@
     <string name="action_apply">Apply</string>
     <string name="action_done">Done</string>
     <string name="action_snooze">Snooze</string>
-    <string name="action_add">Add</string>
     <string name="action_fix">Fix</string>
     <string name="action_reconcile">Reconcile now</string>
     <string name="action_export">Export data</string>

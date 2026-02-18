@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -134,6 +135,13 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
                 val recurrenceRule = template.recurrenceRule?.let { 
                     RecurrenceRuleConverter().toRecurrenceRule(it)
                 }
+                
+                val defaultTime = if (template.type == ReminderType.RECURRING) {
+                    settingsRepository.defaultTimeOfDay.first()
+                } else {
+                    null
+                }
+                
                 updateStateWithPreviews {
                     it.copy(
                         title = template.title,
@@ -145,7 +153,8 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
                         recurrenceInterval = recurrenceRule?.interval?.toString() ?: it.recurrenceInterval,
                         advancedRecurrenceType = recurrenceRule?.advancedType,
                         nthWeek = recurrenceRule?.nthWeek ?: it.nthWeek,
-                        nthWeekday = recurrenceRule?.nthWeekday ?: it.nthWeekday
+                        nthWeekday = recurrenceRule?.nthWeekday ?: it.nthWeekday,
+                        scheduledTime = defaultTime?.format(TIME_FORMATTER) ?: it.scheduledTime
                     )
                 }
             }

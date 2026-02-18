@@ -4,15 +4,18 @@ import android.content.Context
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import com.example.tide.data.TideDatabase
-import com.example.tide.data.entity.RecurrenceRule
+import com.example.tide.data.dao.*
 import com.example.tide.data.entity.CadencePresetEntity
+import com.example.tide.data.entity.EventLogEntity
+import com.example.tide.data.entity.RecurrenceRule
+import com.example.tide.data.entity.RecurrenceUnit
 import com.example.tide.data.entity.ReminderEntity
 import com.example.tide.data.entity.ReminderPriority
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.ScheduleEntity
+import com.example.tide.data.entity.ScheduledInstanceEntity
 import com.example.tide.data.entity.TemplateEntity
 import com.example.tide.data.entity.TimezonePolicy
-import com.example.tide.data.entity.converters.RecurrenceRuleConverter
 import com.example.tide.scheduler.workers.ReconciliationWorker
 import com.example.tide.settings.AppSettings
 import com.example.tide.settings.dataStore
@@ -20,53 +23,64 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 
 class ReminderRepository(
     private val context: Context,
-    private val database: TideDatabase
+    private val database: TideDatabase?,
+    private val reminderDao: ReminderDao,
+    private val scheduleDao: ScheduleDao,
+    private val templateDao: TemplateDao,
+    private val scheduledInstanceDao: ScheduledInstanceDao,
+    private val cadencePresetDao: CadencePresetDao,
+    private val eventLogDao: EventLogDao,
+    private val workManager: WorkManager = WorkManager.getInstance(context)
 ) {
-    private val appSettings by lazy { AppSettings(context.dataStore) }
+    private val appSettings = AppSettings(context.dataStore)
 
-    fun allReminders(): Flow<List<ReminderEntity>> = database.reminderDao().getAllReminders()
-    fun oneShotReminders(): Flow<List<ReminderEntity>> = database.reminderDao().getOneShotReminders()
-    fun oneShotRemindersIncludingArchived(): Flow<List<ReminderEntity>> =
-        database.reminderDao().getOneShotRemindersIncludingArchived()
-    fun recurringReminders(): Flow<List<ReminderEntity>> = database.reminderDao().getRecurringReminders()
-    fun allSchedules(): Flow<List<ScheduleEntity>> = database.scheduleDao().getAll()
-    fun builtInTemplates(): Flow<List<TemplateEntity>> = database.templateDao().getBuiltInTemplates()
-    fun customTemplates(): Flow<List<TemplateEntity>> = database.templateDao().getCustomTemplates()
-    fun template(id: String): Flow<TemplateEntity?> = database.templateDao().getById(id)
-    suspend fun getTemplateSync(id: String): TemplateEntity? = database.templateDao().getByIdSync(id)
-    fun reminder(reminderId: String): Flow<ReminderEntity?> = database.reminderDao().getById(reminderId)
-    fun schedule(reminderId: String): Flow<ScheduleEntity?> = database.scheduleDao().getByReminderId(reminderId)
-    fun cadencePresets(): Flow<List<CadencePresetEntity>> = database.cadencePresetDao().getAll()
-    fun upcomingScheduled(limit: Int): Flow<List<com.example.tide.data.entity.ScheduledInstanceEntity>> =
-        database.scheduledInstanceDao().getUpcomingScheduled(limit)
+    // Reminders
+    fun reminders(): Flow<List<ReminderEntity>> = reminderDao.getAllReminders()
+    fun allReminders(): Flow<List<ReminderEntity>> = reminderDao.getAllReminders()
+    fun oneShotRemindersIncludingArchived(): Flow<List<ReminderEntity>> = reminderDao.getOneShotRemindersIncludingArchived()
+    fun recurringReminders(): Flow<List<ReminderEntity>> = reminderDao.getRecurringReminders()
+    fun reminder(reminderId: String): Flow<ReminderEntity?> = reminderDao.getById(reminderId)
+    suspend fun getReminderSync(id: String): ReminderEntity? = reminderDao.getByIdSync(id)
 
-    fun scheduledInstancesByReminder(reminderId: String): Flow<List<com.example.tide.data.entity.ScheduledInstanceEntity>> =
-        database.scheduledInstanceDao().getByReminderId(reminderId)
+    // Schedules
+    fun allSchedules(): Flow<List<ScheduleEntity>> = scheduleDao.getAll()
+    fun schedule(reminderId: String): Flow<ScheduleEntity?> = scheduleDao.getByReminderId(reminderId)
+    suspend fun getScheduleSync(id: String): ScheduleEntity? = scheduleDao.getByReminderIdSync(id)
 
-    fun recentEvents(limit: Int = 200): Flow<List<com.example.tide.data.entity.EventLogEntity>> =
-        database.eventLogDao().getRecentEvents(limit)
+    // Templates
+    fun templates(): Flow<List<TemplateEntity>> = templateDao.getAllTemplates()
+    fun builtInTemplates(): Flow<List<TemplateEntity>> = templateDao.getBuiltInTemplates()
+    fun customTemplates(): Flow<List<TemplateEntity>> = templateDao.getCustomTemplates()
+    fun template(id: String): Flow<TemplateEntity?> = templateDao.getById(id)
+    suspend fun getTemplateSync(id: String): TemplateEntity? = templateDao.getByIdSync(id)
 
-    suspend fun getReminderSync(reminderId: String): ReminderEntity? =
-        database.reminderDao().getByIdSync(reminderId)
+    // Instances
+    fun upcomingScheduled(limit: Int = 10): Flow<List<ScheduledInstanceEntity>> = scheduledInstanceDao.getUpcomingScheduled(limit)
+    fun scheduledInstancesByReminder(reminderId: String): Flow<List<ScheduledInstanceEntity>> = scheduledInstanceDao.getByReminderId(reminderId)
 
-    suspend fun getScheduleSync(reminderId: String): ScheduleEntity? =
-        database.scheduleDao().getByReminderIdSync(reminderId)
+    // Presets & Events
+    fun cadencePresets(): Flow<List<CadencePresetEntity>> = cadencePresetDao.getAll()
+    fun recentEvents(limit: Int = 200): Flow<List<EventLogEntity>> = eventLogDao.getRecentEvents(limit)
 
-    suspend fun deleteReminder(reminderId: String) {
-        database.reminderDao().delete(reminderId)
+    suspend fun deleteReminder(id: String) {
+        reminderDao.delete(id)
+        scheduleDao.deleteByReminderId(id)
+        scheduledInstanceDao.deleteByReminderId(id)
         enqueueReconcile("tide_reconcile_after_delete")
     }
 
     suspend fun saveReminder(draft: ReminderDraft): String {
         val now = Instant.now()
         val reminderId = draft.id ?: UUID.randomUUID().toString()
-        val existing = draft.id?.let { database.reminderDao().getByIdSync(it) }
+        val existing = draft.id?.let { reminderDao.getByIdSync(it) }
         val reminderType = draft.type
         val scheduledStartAt = draft.scheduledStartAt ?: existing?.dueAt ?: now
+        
         val reminderEntity = ReminderEntity(
             id = reminderId,
             title = draft.title.trim(),
@@ -81,32 +95,33 @@ class ReminderRepository(
             timezonePolicy = draft.timezonePolicy,
             dueAt = scheduledStartAt
         )
-        database.reminderDao().insert(reminderEntity)
+        reminderDao.insert(reminderEntity)
 
         if (reminderType == ReminderType.RECURRING) {
             val recurrenceRule = draft.recurrenceRule ?: run {
                 val today = LocalDate.now()
                 RecurrenceRule(
                     interval = 1,
-                    unit = com.example.tide.data.entity.RecurrenceUnit.MONTHLY,
+                    unit = RecurrenceUnit.MONTHLY,
                     byDay = null,
                     dayOfMonth = today.dayOfMonth,
                     monthOfYear = null,
                     endDate = null
                 )
             }
-            val defaultTimeOfDay = appSettings.defaultTimeOfDay.first()
-            database.scheduleDao().insert(
+            val timeOfDay = draft.timeOfDay ?: scheduledStartAt.atZone(ZoneId.systemDefault()).toLocalTime()
+            
+            scheduleDao.insert(
                 ScheduleEntity(
                     id = "schedule_$reminderId",
                     reminderId = reminderId,
                     recurrenceRule = recurrenceRule,
-                    timeOfDay = draft.timeOfDay ?: scheduledStartAt.atZone(java.time.ZoneId.systemDefault()).toLocalTime(),
+                    timeOfDay = timeOfDay,
                     allDay = false
                 )
             )
         } else {
-            database.scheduleDao().deleteByReminderId(reminderId)
+            scheduleDao.deleteByReminderId(reminderId)
         }
 
         enqueueReconcile("tide_reconcile_after_save")
@@ -114,27 +129,24 @@ class ReminderRepository(
     }
 
     suspend fun saveTemplate(template: TemplateEntity) {
-        database.templateDao().insert(template)
+        templateDao.insert(template)
     }
 
     suspend fun deleteTemplate(templateId: String) {
-        database.templateDao().delete(templateId)
+        templateDao.delete(templateId)
     }
 
     suspend fun setDefaultCadencePreset(presetId: String) {
-        val presets = database.cadencePresetDao().getAllSync()
+        val presets = cadencePresetDao.getAllSync()
         presets.forEach { preset ->
-            database.cadencePresetDao().update(
+            cadencePresetDao.update(
                 preset.copy(isDefault = preset.id == presetId)
             )
         }
     }
 
     private fun enqueueReconcile(@Suppress("UNUSED_PARAMETER") uniqueName: String) {
-        // Always use the same unique name so WorkManager deduplicates concurrent
-        // reconcile requests. KEEP means an already-queued reconcile is not cancelled;
-        // the running worker will pick up any changes made since it started.
-        WorkManager.getInstance(context).enqueueUniqueWork(
+        workManager.enqueueUniqueWork(
             "tide_reconcile",
             ExistingWorkPolicy.KEEP,
             ReconciliationWorker.createRequest()

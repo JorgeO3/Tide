@@ -19,10 +19,19 @@ object TideServiceLocator {
 
     fun reminderRepository(context: Context): ReminderRepository {
         return reminderRepository ?: synchronized(this) {
-            reminderRepository ?: ReminderRepository(
-                context = context.applicationContext,
-                database = TideDatabase.getInstance(context.applicationContext)
-            ).also { reminderRepository = it }
+            reminderRepository ?: run {
+                val db = TideDatabase.getInstance(context.applicationContext)
+                ReminderRepository(
+                    context = context.applicationContext,
+                    database = db,
+                    reminderDao = db.reminderDao(),
+                    scheduleDao = db.scheduleDao(),
+                    templateDao = db.templateDao(),
+                    scheduledInstanceDao = db.scheduledInstanceDao(),
+                    cadencePresetDao = db.cadencePresetDao(),
+                    eventLogDao = db.eventLogDao()
+                ).also { reminderRepository = it }
+            }
         }
     }
 
