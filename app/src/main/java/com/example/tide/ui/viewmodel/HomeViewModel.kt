@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
+import com.example.tide.data.entity.ReminderEntity
 import com.example.tide.data.entity.ReminderType
+import com.example.tide.data.entity.ScheduledInstanceEntity
 import com.example.tide.data.repository.TideServiceLocator
 import com.example.tide.scheduler.workers.NotificationActionWorker
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,7 +22,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import java.time.Duration
 import java.time.Instant
-
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -40,39 +41,43 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         refreshReliabilityDiagnostics()
 
         viewModelScope.launch {
-            val contentFlow = combine(
+            val reminderDataFlow = combine(
                 repository.allReminders(),
-                repository.upcomingScheduled(limit = 20),
+                repository.upcomingScheduled(limit = 20)
+            ) { reminders, upcoming -> reminders to upcoming }
+
+            val settingsFlow = combine(
                 settingsRepository.canScheduleExactAlarms,
                 settingsRepository.notificationsEnabled,
-                settingsRepository.wasForceStopped
-            ) { reminders, upcoming, canScheduleExact, notificationsEnabled, wasForceStopped ->
+                settingsRepository.wasForceStopped,
+                settingsRepository.use24HourFormat
+            ) { exact, notify, forced, use24h -> 
+                SettingsBundle(exact, notify, forced, use24h) 
+            }
+
+            val contentFlow = combine(reminderDataFlow, settingsFlow) { data, settings ->
+                val reminders = data.first
+                val upcoming = data.second
                 val reminderMap = reminders.associateBy { it.id }
-                val nextUp = buildList {
-                    for (instance in upcoming) {
-                        val reminder = reminderMap[instance.reminderId] ?: continue
-                        add(
-                            HomeNextUpItem(
-                                instanceId = instance.instanceId,
-                                reminderId = reminder.id,
-                                title = reminder.title,
-                                dueText = formatRelativeTime(instance.scheduledAt),
-                                category = reminder.category,
-                                day = formatDay(instance.scheduledAt),
-                                month = formatMonth(instance.scheduledAt)
-                            )
-                        )
-                    }
+                val nextUp = upcoming.mapNotNull { instance ->
+                    val reminder = reminderMap[instance.reminderId] ?: return@mapNotNull null
+                    HomeNextUpItem(
+                        instanceId = instance.instanceId,
+                        reminderId = reminder.id,
+                        title = reminder.title,
+                        dueText = formatRelativeTime(instance.scheduledAt),
+                        category = reminder.category,
+                        day = formatDay(instance.scheduledAt),
+                        month = formatMonth(instance.scheduledAt)
+                    )
                 }
-                
-                // For the weekly list, we take items that are not in the top 3 (which go to carousel)
-                // or just format them differently. The design shows "Up Next" as a list.
                 
                 HomeContentState(
                     nextUp = nextUp,
-                    canScheduleExact = canScheduleExact,
-                    notificationsEnabled = notificationsEnabled,
-                    wasForceStopped = wasForceStopped
+                    canScheduleExact = settings.canScheduleExact,
+                    notificationsEnabled = settings.notificationsEnabled,
+                    wasForceStopped = settings.wasForceStopped,
+                    use24HourFormat = settings.use24HourFormat
                 )
             }
 
@@ -90,6 +95,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
                     HomeUiState(
                         nextUp = content.nextUp,
+                        use24HourFormat = content.use24HourFormat,
                         reliabilityBanner = reliabilityIssues
                             .takeIf { it.isNotEmpty() }
                             ?.let {
@@ -144,7 +150,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
 data class HomeUiState(
     val nextUp: List<HomeNextUpItem> = emptyList(),
-    val reliabilityBanner: HomeReliabilityBanner? = null
+    val reliabilityBanner: HomeReliabilityBanner? = null,
+    val use24HourFormat: Boolean = false
 )
 
 data class HomeReliabilityBanner(
@@ -166,7 +173,15 @@ private data class HomeContentState(
     val nextUp: List<HomeNextUpItem>,
     val canScheduleExact: Boolean,
     val notificationsEnabled: Boolean,
-    val wasForceStopped: Boolean
+    val wasForceStopped: Boolean,
+    val use24HourFormat: Boolean
+)
+
+private data class SettingsBundle(
+    val canScheduleExact: Boolean,
+    val notificationsEnabled: Boolean,
+    val wasForceStopped: Boolean,
+    val use24HourFormat: Boolean
 )
 
 private data class ReliabilityDiagnostics(

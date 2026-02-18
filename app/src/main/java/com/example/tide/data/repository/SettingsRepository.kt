@@ -26,6 +26,7 @@ class SettingsRepository(context: Context) {
     val debugMode: Flow<Boolean> = appSettings.debugMode
     val lastAuditRun: Flow<Long> = appSettings.lastAuditRun
     val exportIncludeSettings: Flow<Boolean> = appSettings.exportIncludeSettings
+    val use24HourFormat: Flow<Boolean> = appSettings.use24HourFormat
 
     val canScheduleExactAlarms: Flow<Boolean> = reliabilitySettings.canScheduleExactAlarms
     val notificationsEnabled: Flow<Boolean> = reliabilitySettings.notificationsEnabled
@@ -39,6 +40,8 @@ class SettingsRepository(context: Context) {
     suspend fun setQuietHoursMode(mode: QuietHoursMode) = appSettings.setQuietHoursMode(mode)
     suspend fun setQuietHours(start: LocalTime, end: LocalTime) =
         appSettings.setQuietHours(start.hour, start.minute, end.hour, end.minute)
+
+    suspend fun setTimeFormat(use24h: Boolean) = appSettings.setTimeFormat(use24h)
 
     suspend fun setDefaultTimeOfDay(value: LocalTime) =
         appSettings.setDefaultTime(value.hour, value.minute)

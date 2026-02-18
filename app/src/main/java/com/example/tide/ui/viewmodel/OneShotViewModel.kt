@@ -13,14 +13,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class OneShotViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
+    private val settingsRepository = TideServiceLocator.settingsRepository(application)
 
     private val filter = MutableStateFlow(OneShotFilter.UPCOMING)
     private val searchQuery = MutableStateFlow("")
@@ -36,8 +38,9 @@ class OneShotViewModel(application: Application) : AndroidViewModel(application)
             combine(
                 repository.oneShotRemindersIncludingArchived(),
                 filter,
-                searchQuery
-            ) { reminders, selectedFilter, query ->
+                searchQuery,
+                settingsRepository.use24HourFormat
+            ) { reminders, selectedFilter, query, use24h ->
                 val now = Instant.now()
                 val normalizedQuery = query.trim().lowercase()
                 val base = reminders.filter { reminder ->
@@ -65,14 +68,15 @@ class OneShotViewModel(application: Application) : AndroidViewModel(application)
                         id = reminder.id,
                         title = reminder.title,
                         notes = reminder.notes,
-                        dueText = formatDueAt(reminder.dueAt)
+                        dueText = formatDueAt(reminder.dueAt, use24h)
                     )
                 }
 
                 OneShotUiState(
                     reminders = uiItems,
                     selectedFilter = selectedFilter,
-                    searchQuery = query
+                    searchQuery = query,
+                    use24HourFormat = use24h
                 )
             }.flowOn(Dispatchers.Default)
                 .distinctUntilChanged()
@@ -101,7 +105,8 @@ class OneShotViewModel(application: Application) : AndroidViewModel(application)
 data class OneShotUiState(
     val reminders: List<OneShotReminderItem> = emptyList(),
     val selectedFilter: OneShotFilter = OneShotFilter.UPCOMING,
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val use24HourFormat: Boolean = false
 )
 
 data class OneShotReminderItem(
@@ -117,10 +122,8 @@ enum class OneShotFilter {
     MISSED
 }
 
-private fun formatDueAt(dueAt: Instant?): String {
+private fun formatDueAt(dueAt: Instant?, use24h: Boolean): String {
     val value = dueAt ?: return "not set"
-    return value.atZone(ONE_SHOT_ZONE).format(ONE_SHOT_DUE_FORMATTER)
+    val pattern = if (use24h) "yyyy-MM-dd HH:mm" else "yyyy-MM-dd h:mm a"
+    return value.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
 }
-
-private val ONE_SHOT_ZONE: ZoneId = ZoneId.systemDefault()
-private val ONE_SHOT_DUE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

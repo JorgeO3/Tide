@@ -74,8 +74,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             combine(
                 coreFlow,
                 settingsRepository.rollingWindowDays,
-                settingsRepository.debugMode
-            ) { core, rollingWindowDays, debugMode ->
+                settingsRepository.debugMode,
+                settingsRepository.use24HourFormat
+            ) { core: CoreSettingsState, 
+                rollingWindowDays: Int, 
+                debugMode: Boolean, 
+                use24h: Boolean ->
+                
                 SettingsUiState(
                     quietHoursStart = core.quietHoursStart,
                     quietHoursEnd = core.quietHoursEnd,
@@ -88,13 +93,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     customMonthlyCadenceOffsets = core.customMonthlyCadenceOffsets,
                     customYearlyCadenceOffsets = core.customYearlyCadenceOffsets,
                     rollingWindowDays = rollingWindowDays,
-                    debugMode = debugMode
+                    debugMode = debugMode,
+                    use24HourFormat = use24h
                 )
             }.distinctUntilChanged()
                 .flowOn(Dispatchers.Default)
                 .collect { state ->
                 _uiState.value = state
             }
+        }
+    }
+
+    fun updateTimeFormat(use24h: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setTimeFormat(use24h)
         }
     }
 
@@ -240,5 +252,6 @@ data class SettingsUiState(
     val customMonthlyCadenceOffsets: String = CadenceOffsetCodec.DEFAULT_MONTHLY,
     val customYearlyCadenceOffsets: String = CadenceOffsetCodec.DEFAULT_YEARLY,
     val rollingWindowDays: Int = 90,
-    val debugMode: Boolean = false
+    val debugMode: Boolean = false,
+    val use24HourFormat: Boolean = false
 )

@@ -15,15 +15,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class RecurringViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
+    private val settingsRepository = TideServiceLocator.settingsRepository(application)
     private val _uiState = MutableStateFlow(RecurringUiState())
     val uiState: StateFlow<RecurringUiState> = _uiState.asStateFlow()
 
@@ -35,8 +37,9 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
             combine(
                 repository.recurringReminders(),
                 repository.allSchedules(),
-                repository.upcomingScheduled(400)
-            ) { reminders, schedules, upcoming ->
+                repository.upcomingScheduled(400),
+                settingsRepository.use24HourFormat
+            ) { reminders, schedules, upcoming, use24h ->
                 val scheduleMap = schedules.associateBy { it.reminderId }
                 val nextDueMap = upcoming
                     .filter { it.kind == InstanceKind.DUE }
@@ -55,7 +58,7 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
                                     id = reminder.id,
                                     title = reminder.title,
                                     notes = reminder.notes,
-                                    nextOccurrenceText = formatNextOccurrence(nextDue),
+                                    nextOccurrenceText = formatNextOccurrence(nextDue, use24h),
                                     cadenceBadge = formatCadenceBadge(schedule),
                                     nextOccurrenceAt = nextDue
                                 )
@@ -64,7 +67,7 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
                         RecurringSection(category = entry.key, reminders = items)
                     }
 
-                RecurringUiState(sections = sections)
+                RecurringUiState(sections = sections, use24HourFormat = use24h)
             }.flowOn(Dispatchers.Default)
                 .distinctUntilChanged()
                 .collect { _uiState.value = it }
@@ -80,7 +83,8 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
 }
 
 data class RecurringUiState(
-    val sections: List<RecurringSection> = emptyList()
+    val sections: List<RecurringSection> = emptyList(),
+    val use24HourFormat: Boolean = false
 )
 
 data class RecurringSection(
@@ -130,19 +134,17 @@ private fun formatRelativeTime(scheduledAt: Instant): String {
     }
 }
 
-private fun formatNextOccurrence(scheduledAt: Instant?): String {
+private fun formatNextOccurrence(scheduledAt: Instant?, use24h: Boolean): String {
     if (scheduledAt == null) return "Next: not scheduled"
+    val pattern = if (use24h) "EEE, MMM d HH:mm" else "EEE, MMM d h:mm a"
     return buildString {
         append("Next: ")
         append(formatRelativeTime(scheduledAt))
         append(" | ")
         append(
             scheduledAt
-                .atZone(RECURRING_ZONE)
-                .format(RECURRING_DATE_FORMATTER)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
         )
     }
 }
-
-private val RECURRING_ZONE: ZoneId = ZoneId.systemDefault()
-private val RECURRING_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d HH:mm")

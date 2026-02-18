@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 class ReminderDetailViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
+    private val settingsRepository = TideServiceLocator.settingsRepository(application)
     private val _uiState = MutableStateFlow(ReminderDetailUiState())
     val uiState: StateFlow<ReminderDetailUiState> = _uiState.asStateFlow()
     private var boundReminderId: String? = null
@@ -29,12 +30,14 @@ class ReminderDetailViewModel(application: Application) : AndroidViewModel(appli
             combine(
                 repository.reminder(reminderId),
                 repository.schedule(reminderId),
-                repository.scheduledInstancesByReminder(reminderId)
-            ) { reminder, schedule, instances ->
+                repository.scheduledInstancesByReminder(reminderId),
+                settingsRepository.use24HourFormat
+            ) { reminder, schedule, instances, use24h ->
                 ReminderDetailUiState(
                     reminder = reminder,
                     schedule = schedule,
-                    instances = instances.sortedBy { it.scheduledAt }
+                    instances = instances.sortedBy { it.scheduledAt },
+                    use24HourFormat = use24h
                 )
             }.flowOn(Dispatchers.Default)
                 .distinctUntilChanged()
@@ -46,5 +49,6 @@ class ReminderDetailViewModel(application: Application) : AndroidViewModel(appli
 data class ReminderDetailUiState(
     val reminder: ReminderEntity? = null,
     val schedule: ScheduleEntity? = null,
-    val instances: List<ScheduledInstanceEntity> = emptyList()
+    val instances: List<ScheduledInstanceEntity> = emptyList(),
+    val use24HourFormat: Boolean = false
 )

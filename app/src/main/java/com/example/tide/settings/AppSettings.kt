@@ -77,6 +77,10 @@ class AppSettings(private val dataStore: DataStore<Preferences>) {
     // Export/Import
     val exportIncludeSettings: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[EXPORT_INCLUDE_SETTINGS] ?: true }
+
+    // Time Format
+    val use24HourFormat: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[USE_24H_FORMAT] ?: false }
     
     // Suspend functions for updates
     suspend fun setQuietHours(startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) {
@@ -140,6 +144,12 @@ class AppSettings(private val dataStore: DataStore<Preferences>) {
             preferences[EXPORT_INCLUDE_SETTINGS] = include
         }
     }
+
+    suspend fun setTimeFormat(use24h: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[USE_24H_FORMAT] = use24h
+        }
+    }
     
     companion object {
         private val QUIET_HOURS_START_HOUR = intPreferencesKey("quiet_hours_start_hour")
@@ -162,5 +172,6 @@ class AppSettings(private val dataStore: DataStore<Preferences>) {
         private val DEBUG_MODE = booleanPreferencesKey("debug_mode")
         private val LAST_AUDIT_RUN = longPreferencesKey("last_audit_run")
         private val EXPORT_INCLUDE_SETTINGS = booleanPreferencesKey("export_include_settings")
+        private val USE_24H_FORMAT = booleanPreferencesKey("use_24h_format")
     }
 }
