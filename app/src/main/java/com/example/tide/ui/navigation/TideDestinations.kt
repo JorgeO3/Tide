@@ -2,10 +2,10 @@ package com.example.tide.ui.navigation
 
 import android.net.Uri
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
 object TideRoutes {
@@ -52,8 +52,8 @@ data class TopLevelDestination(
 )
 
 val dockDestinations = listOf(
-    TopLevelDestination(TideRoutes.HOME, "Home", Icons.Filled.Home),
-    TopLevelDestination(TideRoutes.REMINDERS, "Reminders", Icons.Filled.TaskAlt),
-    TopLevelDestination(TideRoutes.TEMPLATES, "Templates", Icons.Filled.AutoAwesome),
-    TopLevelDestination(TideRoutes.SETTINGS, "Settings", Icons.Filled.Settings)
+    TopLevelDestination(TideRoutes.HOME, "Home", Icons.Rounded.Home),
+    TopLevelDestination(TideRoutes.REMINDERS, "Reminders", Icons.Rounded.Notifications),
+    TopLevelDestination(TideRoutes.TEMPLATES, "Templates", Icons.Rounded.Layers),
+    TopLevelDestination(TideRoutes.SETTINGS, "Settings", Icons.Rounded.Settings)
 )
