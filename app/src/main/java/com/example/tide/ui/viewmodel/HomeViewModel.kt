@@ -21,6 +21,10 @@ import kotlinx.coroutines.Dispatchers
 import java.time.Duration
 import java.time.Instant
 
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
     private val settingsRepository = TideServiceLocator.settingsRepository(application)
@@ -38,13 +42,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val contentFlow = combine(
                 repository.allReminders(),
-                repository.upcomingScheduled(limit = 200),
+                repository.upcomingScheduled(limit = 20),
                 settingsRepository.canScheduleExactAlarms,
                 settingsRepository.notificationsEnabled,
                 settingsRepository.wasForceStopped
             ) { reminders, upcoming, canScheduleExact, notificationsEnabled, wasForceStopped ->
                 val reminderMap = reminders.associateBy { it.id }
-                val nextUp = buildList(capacity = 5) {
+                val nextUp = buildList {
                     for (instance in upcoming) {
                         val reminder = reminderMap[instance.reminderId] ?: continue
                         add(
@@ -52,33 +56,20 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                                 instanceId = instance.instanceId,
                                 reminderId = reminder.id,
                                 title = reminder.title,
-                                dueText = formatRelativeTime(instance.scheduledAt)
+                                dueText = formatRelativeTime(instance.scheduledAt),
+                                category = reminder.category,
+                                day = formatDay(instance.scheduledAt),
+                                month = formatMonth(instance.scheduledAt)
                             )
                         )
-                        if (size == 5) break
                     }
                 }
-                val recurringReminderIds = HashSet<String>(8)
-                val weekly = buildList(capacity = 5) {
-                    for (instance in upcoming) {
-                        val reminder = reminderMap[instance.reminderId] ?: continue
-                        if (reminder.type != ReminderType.RECURRING) continue
-                        if (!recurringReminderIds.add(reminder.id)) continue
-                        add(
-                            HomeWeeklyItem(
-                                reminderId = reminder.id,
-                                nextInstanceId = instance.instanceId,
-                                title = reminder.title,
-                                scheduleText = formatWeeklyTime(instance.scheduledAt)
-                            )
-                        )
-                        if (size == 5) break
-                    }
-                }
-
+                
+                // For the weekly list, we take items that are not in the top 3 (which go to carousel)
+                // or just format them differently. The design shows "Up Next" as a list.
+                
                 HomeContentState(
                     nextUp = nextUp,
-                    weekly = weekly,
                     canScheduleExact = canScheduleExact,
                     notificationsEnabled = notificationsEnabled,
                     wasForceStopped = wasForceStopped
@@ -88,18 +79,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             contentFlow
                 .combine(reliabilityDiagnostics) { content, diagnostics ->
                     val reliabilityIssues = buildList {
-                        if (!content.notificationsEnabled) add("Notifications are disabled")
+                        if (!content.notificationsEnabled) add("Notifications disabled")
                         if (diagnostics.channelsMutedCount > 0) {
-                            add("${diagnostics.channelsMutedCount} reminder channel(s) are muted")
+                            add("${diagnostics.channelsMutedCount} channels muted")
                         }
-                        if (!content.canScheduleExact) add("Exact alarms unavailable (fallback mode)")
-                        if (diagnostics.batteryOptimized) add("Battery optimization may delay reminders")
-                        if (content.wasForceStopped) add("Recent force-stop detected")
+                        if (!content.canScheduleExact) add("Exact alarms fallback")
+                        if (diagnostics.batteryOptimized) add("Battery optimized")
+                        if (content.wasForceStopped) add("Force-stop detected")
                     }
 
                     HomeUiState(
                         nextUp = content.nextUp,
-                        weekly = content.weekly,
                         reliabilityBanner = reliabilityIssues
                             .takeIf { it.isNotEmpty() }
                             ?.let {
@@ -141,11 +131,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { _messages.emit("$title snoozed") }
     }
 
-    fun skipThisWeek(instanceId: String, reminderId: String, title: String) {
-        enqueueNotificationAction(instanceId, reminderId, "DONE")
-        viewModelScope.launch { _messages.emit("$title skipped this week") }
-    }
-
     private fun enqueueNotificationAction(instanceId: String, reminderId: String, action: String) {
         WorkManager.getInstance(getApplication()).enqueue(
             NotificationActionWorker.createRequest(
@@ -159,7 +144,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
 data class HomeUiState(
     val nextUp: List<HomeNextUpItem> = emptyList(),
-    val weekly: List<HomeWeeklyItem> = emptyList(),
     val reliabilityBanner: HomeReliabilityBanner? = null
 )
 
@@ -172,19 +156,14 @@ data class HomeNextUpItem(
     val instanceId: String,
     val reminderId: String,
     val title: String,
-    val dueText: String
-)
-
-data class HomeWeeklyItem(
-    val reminderId: String,
-    val nextInstanceId: String,
-    val title: String,
-    val scheduleText: String
+    val dueText: String,
+    val category: String,
+    val day: String,
+    val month: String
 )
 
 private data class HomeContentState(
     val nextUp: List<HomeNextUpItem>,
-    val weekly: List<HomeWeeklyItem>,
     val canScheduleExact: Boolean,
     val notificationsEnabled: Boolean,
     val wasForceStopped: Boolean
@@ -197,21 +176,18 @@ private data class ReliabilityDiagnostics(
 
 private fun formatRelativeTime(scheduledAt: Instant): String {
     val now = Instant.now()
-    val minutes = Duration.between(now, scheduledAt).toMinutes()
+    val duration = Duration.between(now, scheduledAt)
+    val minutes = duration.toMinutes()
     return when {
         minutes <= 0 -> "Due now"
-        minutes < 60 -> "In ${minutes}m"
-        minutes < 24 * 60 -> "In ${minutes / 60}h"
-        else -> "In ${minutes / (24 * 60)}d"
+        minutes < 60 -> "${minutes}m left"
+        minutes < 24 * 60 -> "${minutes / 60}h left"
+        else -> "${minutes / (24 * 60)}d left"
     }
 }
 
-private fun formatWeeklyTime(scheduledAt: Instant): String {
-    val now = Instant.now()
-    val days = Duration.between(now, scheduledAt).toDays()
-    return when {
-        days <= 0 -> "Today"
-        days == 1L -> "Tomorrow"
-        else -> "In $days days"
-    }
-}
+private val dayFormatter = DateTimeFormatter.ofPattern("dd").withZone(ZoneId.systemDefault())
+private val monthFormatter = DateTimeFormatter.ofPattern("MMM").withZone(ZoneId.systemDefault())
+
+private fun formatDay(scheduledAt: Instant): String = dayFormatter.format(scheduledAt)
+private fun formatMonth(scheduledAt: Instant): String = monthFormatter.format(scheduledAt).uppercase()
