@@ -8,21 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cached
@@ -66,37 +52,37 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal object TideDockTokens {
-    val barHeight = 80.dp
-    val barCornerRadius = 28.dp
+    val barHeight = 80.dp 
+    val barCornerRadius = 32.dp
     const val BAR_BACKGROUND_ALPHA = 1.00f
-    val barBorderWidth = 1.dp
-    const val BAR_BORDER_ALPHA = 0.10f
-    val barShadowElevation = 6.dp
-    val barTonalElevation = 3.dp
-    val barHorizontalInset = 12.dp
-    val barTopInset = 6.dp
-    val barBottomInset = 10.dp
-    val contentHorizontalPadding = 8.dp
+    val barBorderWidth = 1.2.dp
+    const val BAR_BORDER_ALPHA = 0.15f
+    val barShadowElevation = 8.dp
+    val barTonalElevation = 4.dp
+    val barHorizontalInset = 16.dp
+    val barTopInset = 2.dp
+    val barBottomInset = 8.dp
+    val contentHorizontalPadding = 12.dp
 
-    val indicatorHeight = 32.dp
-    val indicatorCornerRadius = 16.dp
-    val indicatorTopPadding = 14.dp
+    val indicatorHeight = 40.dp
+    val indicatorCornerRadius = 20.dp
+    val indicatorTopPadding = 12.dp
     val indicatorBaseWidth = 64.dp
-    val indicatorStretchWidth = 80.dp
+    val indicatorStretchWidth = 84.dp
     val indicatorOvershootDistance = 10.dp
-    const val indicatorStretchDurationMillis = 130
-    const val indicatorSlideDurationMillis = 250
-    const val indicatorSettleDurationMillis = 180
+    const val indicatorStretchDurationMillis = 150
+    const val indicatorSlideDurationMillis = 280
+    const val indicatorSettleDurationMillis = 200
 
-    val fabWrapperSize = 80.dp
-    val fabWrapperCornerRadius = 28.dp
-    val fabSize = 56.dp
-    val fabCornerRadius = 18.dp
-    val fabVerticalOffset = 90.dp
+    val fabWrapperSize = 72.dp
+    val fabWrapperCornerRadius = 32.dp
+    val fabSize = 60.dp // Balanced size
+    val fabCornerRadius = 20.dp // Clean squircle
+    val fabVerticalOffset = 84.dp
 
-    val navItemMinSize = 48.dp
+    val navItemMinSize = 44.dp
     val navIconSize = 24.dp
-    val navSelectedIconTranslateY = (-2).dp
+    val navSelectedIconTranslateY = (-1).dp
 }
 
 val dockDestinations = listOf(
@@ -142,6 +128,7 @@ fun ExpressiveDockBottomBar(navController: NavController) {
         indicatorWidthPx.snapTo(baseWidthPx)
     }
 
+    // Main Container with navigation padding to lift the floating bar
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -187,10 +174,10 @@ fun ExpressiveDockBottomBar(navController: NavController) {
 
                     if (pendingNavigationTarget != selectedIndex && routeSelectedIndex == selectedIndex) {
                         if (abs(indicatorLeftPx.value - targetBaseLeft) > 0.5f) {
-                            indicatorLeftPx.snapTo(targetBaseLeft)
+                            indicatorLeftPx.animateTo(targetBaseLeft, spring(stiffness = Spring.StiffnessLow))
                         }
                         if (abs(indicatorWidthPx.value - baseWidthPx) > 0.5f) {
-                            indicatorWidthPx.snapTo(baseWidthPx)
+                            indicatorWidthPx.animateTo(baseWidthPx, spring(stiffness = Spring.StiffnessLow))
                         }
                         return@LaunchedEffect
                     }
@@ -247,7 +234,7 @@ fun ExpressiveDockBottomBar(navController: NavController) {
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(1f),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.Center
                 ) {
                     dockDestinations.forEachIndexed { index, destination ->
@@ -282,12 +269,12 @@ private fun DockBarSurface(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .height(TideDockTokens.barHeight),
         shape = RoundedCornerShape(TideDockTokens.barCornerRadius),
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = TideDockTokens.BAR_BACKGROUND_ALPHA),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = TideDockTokens.barTonalElevation,
         shadowElevation = TideDockTokens.barShadowElevation,
         border = BorderStroke(
             width = TideDockTokens.barBorderWidth,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = TideDockTokens.BAR_BORDER_ALPHA)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
         )
     ) {
         content()
@@ -320,7 +307,7 @@ private fun ActiveIndicator(
                 .width(with(density) { max(widthPx, 1f).toDp() })
                 .height(TideDockTokens.indicatorHeight)
                 .clip(RoundedCornerShape(TideDockTokens.indicatorCornerRadius))
-                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
         )
     }
 }
@@ -341,11 +328,8 @@ private fun DockNavItem(
 
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .sizeIn(
-                minWidth = TideDockTokens.navItemMinSize,
-                minHeight = TideDockTokens.navItemMinSize
-            )
+            .fillMaxHeight()
+            .padding(top = TideDockTokens.indicatorTopPadding)
             .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = interactionSource,
@@ -354,29 +338,36 @@ private fun DockNavItem(
                 onClick = onClick
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.Top
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier
-                .size(TideDockTokens.navIconSize)
-                .offset(y = if (isSelected) TideDockTokens.navSelectedIconTranslateY else 0.dp),
-            tint = if (isSelected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-        )
+        Box(
+            modifier = Modifier.height(TideDockTokens.indicatorHeight),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier
+                    .size(TideDockTokens.navIconSize)
+                    .offset(y = if (isSelected) TideDockTokens.navSelectedIconTranslateY else 0.dp),
+                tint = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
 
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
             color = if (isSelected) {
                 MaterialTheme.colorScheme.onSurface
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             }
         )
     }
