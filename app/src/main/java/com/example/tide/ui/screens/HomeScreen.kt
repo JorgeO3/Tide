@@ -45,13 +45,14 @@ fun HomeScreen(
         topBar = {
             HomeTopBar()
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 80.dp) // Space for bottom nav/fab
+            contentPadding = PaddingValues(bottom = 100.dp)
         ) {
             // Reliability Banner
             state.reliabilityBanner?.let { banner ->
@@ -127,7 +128,7 @@ private fun HomeTopBar() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp), // Fixed syntax
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -135,11 +136,12 @@ private fun HomeTopBar() {
             Text(
                 text = greeting,
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.SemiBold, // Standardized
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = dateStr,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge, // Standardized
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 letterSpacing = 0.5.sp
             )
@@ -211,7 +213,7 @@ private fun SectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

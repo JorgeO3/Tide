@@ -129,13 +129,14 @@ fun SettingsScreen(
         topBar = {
             SettingsTopBar()
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(bottom = 80.dp)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(bottom = 100.dp)
         ) {
             item {
                 SettingsSection(title = "General") {
@@ -272,18 +273,19 @@ private fun SettingsTopBar() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 24.dp)
+            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp) // Fixed syntax
     ) {
         Text(
             text = "Settings",
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold, // Standardized
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = "Customize your tide experience",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelLarge, // Standardized
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 0.5.sp
         )
     }
 }
