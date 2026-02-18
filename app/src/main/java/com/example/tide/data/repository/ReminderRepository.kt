@@ -159,6 +159,14 @@ class ReminderRepository(
         enqueueReconcile("tide_reconcile_after_archive")
     }
 
+    suspend fun saveTemplate(template: TemplateEntity) {
+        database.templateDao().insert(template)
+    }
+
+    suspend fun deleteTemplate(templateId: String) {
+        database.templateDao().delete(templateId)
+    }
+
     suspend fun setDefaultCadencePreset(presetId: String) {
         val presets = database.cadencePresetDao().getAllSync()
         presets.forEach { preset ->

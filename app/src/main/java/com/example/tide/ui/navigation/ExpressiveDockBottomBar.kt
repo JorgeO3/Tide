@@ -11,14 +11,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cached
-import androidx.compose.material.icons.filled.ElectricBolt
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Cached
-import androidx.compose.material.icons.outlined.ElectricBolt
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -44,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.example.tide.R
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -76,21 +68,14 @@ internal object TideDockTokens {
 
     val fabWrapperSize = 72.dp
     val fabWrapperCornerRadius = 32.dp
-    val fabSize = 60.dp // Balanced size
-    val fabCornerRadius = 20.dp // Clean squircle
+    val fabSize = 60.dp
+    val fabCornerRadius = 20.dp
     val fabVerticalOffset = 84.dp
 
     val navItemMinSize = 44.dp
     val navIconSize = 24.dp
     val navSelectedIconTranslateY = (-1).dp
 }
-
-val dockDestinations = listOf(
-    TopLevelDestination(TideRoutes.HOME, R.string.home_title, Icons.Filled.Home),
-    TopLevelDestination(TideRoutes.ONE_SHOT, R.string.one_shot_title, Icons.Filled.ElectricBolt),
-    TopLevelDestination(TideRoutes.RECURRING, R.string.recurring_title, Icons.Filled.Cached),
-    TopLevelDestination(TideRoutes.SETTINGS, R.string.settings_title, Icons.Filled.Settings)
-)
 
 @Composable
 fun ExpressiveDockBottomBar(navController: NavController) {
@@ -128,7 +113,6 @@ fun ExpressiveDockBottomBar(navController: NavController) {
         indicatorWidthPx.snapTo(baseWidthPx)
     }
 
-    // Main Container with navigation padding to lift the floating bar
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -320,7 +304,7 @@ private fun DockNavItem(
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val label = stringResource(destination.labelRes)
+    val label = destination.label
     val icon = dockIconFor(
         route = destination.route,
         isSelected = isSelected
@@ -401,8 +385,8 @@ private fun dockItemCenterPx(
 private fun dockIconFor(route: String, isSelected: Boolean): ImageVector {
     return when (route) {
         TideRoutes.HOME -> if (isSelected) Icons.Filled.Home else Icons.Outlined.Home
-        TideRoutes.ONE_SHOT -> if (isSelected) Icons.Filled.ElectricBolt else Icons.Outlined.ElectricBolt
-        TideRoutes.RECURRING -> if (isSelected) Icons.Filled.Cached else Icons.Outlined.Cached
+        TideRoutes.REMINDERS -> if (isSelected) Icons.Filled.TaskAlt else Icons.Outlined.TaskAlt
+        TideRoutes.TEMPLATES -> if (isSelected) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome
         TideRoutes.SETTINGS -> if (isSelected) Icons.Filled.Settings else Icons.Outlined.Settings
         else -> if (isSelected) Icons.Filled.Home else Icons.Outlined.Home
     }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -33,6 +34,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 class ReminderFormViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
@@ -40,7 +42,7 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
     private val recurrenceEngine = RecurrenceEngine()
     private val cadenceEngine = CadenceEngine()
 
-    private val _uiState = MutableStateFlow(newState(isEditMode = false))
+    private val _uiState = MutableStateFlow(ReminderFormUiState())
     val uiState: StateFlow<ReminderFormUiState> = _uiState.asStateFlow()
 
     private val _events = MutableSharedFlow<ReminderFormEvent>()
@@ -85,11 +87,16 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    fun initialize(mode: String, reminderId: String?) {
+    fun initialize(mode: String, reminderId: String?, initialType: String? = null) {
         val editMode = mode.equals("edit", ignoreCase = true)
-        if (loadedReminderId == reminderId && _uiState.value.isEditMode == editMode) return
+        if (loadedReminderId == reminderId && _uiState.value.isEditMode == editMode && initialType == null) return
         loadedReminderId = reminderId
-        _uiState.value = newState(isEditMode = editMode)
+        
+        val startType = initialType?.let {
+            runCatching { ReminderType.valueOf(it.uppercase()) }.getOrNull()
+        } ?: ReminderType.ONE_SHOT
+
+        _uiState.value = newState(isEditMode = editMode, type = startType)
 
         if (!editMode || reminderId.isNullOrBlank()) return
         viewModelScope.launch {
@@ -166,7 +173,7 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
         }
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSaving = true)
+            _uiState.update { it.copy(isSaving = true) }
             val recurrenceRule = buildRecurrenceRule(state, scheduledAt)
             val referenceZone = when (state.timezonePolicy) {
                 TimezonePolicy.WALL_CLOCK_LOCAL -> ZoneId.systemDefault()
@@ -189,20 +196,21 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
                     )
                 )
             }.onSuccess { savedId ->
-                _uiState.value = _uiState.value.copy(isSaving = false, reminderId = savedId)
+                _uiState.update { it.copy(isSaving = false, reminderId = savedId) }
                 _events.emit(ReminderFormEvent.Saved(isNewReminder = !state.isEditMode, reminderId = savedId))
             }.onFailure { throwable ->
-                _uiState.value = _uiState.value.copy(isSaving = false)
+                _uiState.update { it.copy(isSaving = false) }
                 _events.emit(ReminderFormEvent.Message("Save failed: ${throwable.message ?: "Unknown error"}"))
             }
         }
     }
 
-    private fun newState(isEditMode: Boolean): ReminderFormUiState {
+    private fun newState(isEditMode: Boolean, type: ReminderType = ReminderType.ONE_SHOT): ReminderFormUiState {
         val defaultScheduledAt = defaultScheduledAt()
         return withPreviews(
             ReminderFormUiState(
                 isEditMode = isEditMode,
+                type = type,
                 scheduledDate = formatDate(defaultScheduledAt),
                 scheduledTime = formatTime(defaultScheduledAt)
             )
@@ -210,11 +218,11 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private fun updateStateWithPreviews(transform: (ReminderFormUiState) -> ReminderFormUiState) {
-        _uiState.value = withPreviews(transform(_uiState.value))
+        _uiState.update { withPreviews(transform(it)) }
     }
 
     private fun updateState(transform: (ReminderFormUiState) -> ReminderFormUiState) {
-        _uiState.value = transform(_uiState.value)
+        _uiState.update { transform(it) }
     }
 
     private fun withPreviews(state: ReminderFormUiState): ReminderFormUiState {

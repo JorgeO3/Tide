@@ -31,7 +31,7 @@ fun TideApp(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val showBottomBar = dockDestinations.any { destination ->
-        currentRoute?.startsWith(destination.route) == true
+        currentRoute == destination.route
     }
 
     LaunchedEffect(openReminderId) {
@@ -61,25 +61,29 @@ fun TideApp(
                         .consumeWindowInsets(padding)
                 ) {
                     composable(TideRoutes.HOME) { HomeScreen(navController) }
-                    composable(TideRoutes.ONE_SHOT) { OneShotScreen(navController) }
-                    composable(TideRoutes.RECURRING) { RecurringScreen(navController) }
+                    composable(TideRoutes.REMINDERS) { RemindersScreen(navController) }
                     composable(TideRoutes.TEMPLATES) { TemplatesScreen(navController) }
                     composable(TideRoutes.SETTINGS) { SettingsScreen(navController) }
+                    composable(TideRoutes.TEMPLATE_FORM) { TemplateFormScreen(navController) }
+                    
                     composable(TideRoutes.RELIABILITY_STATUS) { ReliabilityStatusScreen(navController) }
                     composable(TideRoutes.CADENCE_PRESETS) { CadencePresetsScreen(navController) }
                     composable(TideRoutes.EXPORT_IMPORT) { ExportImportScreen(navController) }
                     composable(TideRoutes.EVENT_LOG) { EventLogScreen(navController) }
+                    
                     composable(
                         route = TideRoutes.REMINDER_FORM,
                         arguments = listOf(
                             navArgument("mode") { type = NavType.StringType; defaultValue = "create" },
-                            navArgument("reminderId") { type = NavType.StringType; nullable = true; defaultValue = null }
+                            navArgument("reminderId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                            navArgument("initialType") { type = NavType.StringType; nullable = true; defaultValue = null }
                         )
                     ) { backStackEntry ->
                         ReminderFormScreen(
                             navController = navController,
                             mode = backStackEntry.arguments?.getString("mode") ?: "create",
-                            reminderId = backStackEntry.arguments?.getString("reminderId")
+                            reminderId = backStackEntry.arguments?.getString("reminderId"),
+                            initialType = backStackEntry.arguments?.getString("initialType")
                         )
                     }
                     composable(
@@ -94,7 +98,6 @@ fun TideApp(
                 }
             }
 
-            // Navigation Dock and FAB integrated as a single floating overlay
             if (showBottomBar) {
                 Box(
                     modifier = Modifier
@@ -103,15 +106,17 @@ fun TideApp(
                         .wrapContentHeight(),
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    // FAB floating ABOVE the dock
-                    ExpressiveDockFab {
-                        navController.navigate(
-                            TideRoutes.reminderForm(mode = "create", reminderId = null)
-                        )
-                    }
-                    
-                    // The Navigation Dock
+                    // 1. Draw the Navigation Dock first (Bottom layer)
                     BottomTabsNavigator(navController = navController)
+
+                    // 2. Draw the FAB last (Top layer)
+                    ExpressiveDockFab { action ->
+                        when (action) {
+                            "TASK" -> navController.navigate(TideRoutes.reminderForm(initialType = "ONE_SHOT"))
+                            "ROUTINE" -> navController.navigate(TideRoutes.reminderForm(initialType = "RECURRING"))
+                            "BLUEPRINT" -> navController.navigate(TideRoutes.TEMPLATE_FORM)
+                        }
+                    }
                 }
             }
         }
