@@ -1,0 +1,53 @@
+package com.example.tide.data.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.example.tide.data.entity.InstanceStatus
+import com.example.tide.data.entity.ScheduledInstanceEntity
+import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+
+@Dao
+interface ScheduledInstanceDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(instance: ScheduledInstanceEntity)
+    
+    @Update
+    suspend fun update(instance: ScheduledInstanceEntity)
+    
+    @Query("SELECT * FROM scheduled_instances WHERE reminderId = :reminderId ORDER BY scheduledAt ASC")
+    fun getByReminderId(reminderId: String): Flow<List<ScheduledInstanceEntity>>
+    
+    @Query("SELECT * FROM scheduled_instances WHERE status = 'SCHEDULED' AND scheduledAt <= :endTime ORDER BY scheduledAt ASC")
+    fun getScheduledUpTo(endTime: Instant): Flow<List<ScheduledInstanceEntity>>
+    
+    @Query("SELECT * FROM scheduled_instances WHERE instanceId = :instanceId")
+    fun getByInstanceId(instanceId: String): Flow<ScheduledInstanceEntity?>
+
+    @Query("SELECT * FROM scheduled_instances WHERE instanceId = :instanceId")
+    suspend fun getByInstanceIdSync(instanceId: String): ScheduledInstanceEntity?
+
+    @Query("SELECT * FROM scheduled_instances WHERE status = 'SCHEDULED' ORDER BY scheduledAt ASC LIMIT :limit")
+    fun getUpcomingScheduled(limit: Int): Flow<List<ScheduledInstanceEntity>>
+
+    @Query("SELECT * FROM scheduled_instances WHERE status = 'SCHEDULED' ORDER BY scheduledAt ASC LIMIT :limit")
+    suspend fun getUpcomingScheduledSync(limit: Int): List<ScheduledInstanceEntity>
+
+    @Query("SELECT * FROM scheduled_instances")
+    suspend fun getAllSync(): List<ScheduledInstanceEntity>
+    
+    @Query("UPDATE scheduled_instances SET status = :status WHERE instanceId = :instanceId")
+    suspend fun updateStatus(instanceId: String, status: InstanceStatus)
+    
+    @Query("DELETE FROM scheduled_instances WHERE reminderId = :reminderId")
+    suspend fun deleteByReminderId(reminderId: String)
+
+    @Query("DELETE FROM scheduled_instances WHERE instanceId = :instanceId")
+    suspend fun deleteByInstanceId(instanceId: String)
+
+    @Query("DELETE FROM scheduled_instances")
+    suspend fun deleteAll()
+}

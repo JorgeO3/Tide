@@ -1,0 +1,40 @@
+package com.example.tide.data.repository
+
+import android.content.Context
+import com.example.tide.data.TideDatabase
+
+object TideServiceLocator {
+    @Volatile
+    private var reminderRepository: ReminderRepository? = null
+
+    @Volatile
+    private var settingsRepository: SettingsRepository? = null
+
+    @Volatile
+    private var reliabilityRepository: ReliabilityRepository? = null
+
+    fun reminderRepository(context: Context): ReminderRepository {
+        return reminderRepository ?: synchronized(this) {
+            reminderRepository ?: ReminderRepository(
+                context = context.applicationContext,
+                database = TideDatabase.getInstance(context.applicationContext)
+            ).also { reminderRepository = it }
+        }
+    }
+
+    fun settingsRepository(context: Context): SettingsRepository {
+        return settingsRepository ?: synchronized(this) {
+            settingsRepository ?: SettingsRepository(
+                context = context.applicationContext
+            ).also { settingsRepository = it }
+        }
+    }
+
+    fun reliabilityRepository(context: Context): ReliabilityRepository {
+        return reliabilityRepository ?: synchronized(this) {
+            reliabilityRepository ?: ReliabilityRepository(
+                context = context.applicationContext
+            ).also { reliabilityRepository = it }
+        }
+    }
+}
