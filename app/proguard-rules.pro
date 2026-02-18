@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Fix R8 warnings about Kotlin metadata version mismatch
+-keep class kotlin.Metadata { *; }
+-dontwarn kotlinx.metadata.jvm.**
+-dontwarn kotlin.reflect.jvm.internal.**

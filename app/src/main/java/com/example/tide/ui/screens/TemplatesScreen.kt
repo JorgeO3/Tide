@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.navigation.TideRoutes
@@ -43,7 +45,7 @@ fun TemplatesScreen(
     if (templateToDelete != null) {
         AlertDialog(
             onDismissRequest = { templateToDelete = null },
-            title = { Text("Delete Blueprint?") },
+            title = { Text(stringResource(R.string.action_remove) + " Blueprint?") },
             text = { Text("Are you sure you want to remove '${templateToDelete?.name}'? This won't affect reminders already created from it.") },
             confirmButton = {
                 TextButton(
@@ -52,10 +54,10 @@ fun TemplatesScreen(
                         templateToDelete = null
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.action_remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { templateToDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { templateToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -68,7 +70,7 @@ fun TemplatesScreen(
             ExtendedFloatingActionButton(
                 onClick = { navController.navigate(TideRoutes.templateForm()) },
                 icon = { Icon(Icons.Rounded.Add, null) },
-                text = { Text("New Blueprint") },
+                text = { Text(stringResource(R.string.action_add)) },
                 containerColor = MaterialTheme.colorScheme.tertiary,
                 contentColor = MaterialTheme.colorScheme.onTertiary,
                 shape = MaterialTheme.shapes.medium
@@ -99,7 +101,7 @@ fun TemplatesScreen(
             }
 
             if (state.customTemplates.isNotEmpty()) {
-                item { SectionLabel("My Custom Blueprints") }
+                item { SectionLabel("My Blueprints") }
                 items(state.customTemplates, key = { "custom_${it.id}" }) { template ->
                     TemplateExpressiveCard(
                         title = template.name,
@@ -137,13 +139,13 @@ private fun TemplatesTopBar() {
             )
     ) {
         Text(
-            text = "Templates",
+            text = stringResource(R.string.screen_blueprints_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "Pre-configured reminder blueprints",
+            text = stringResource(R.string.screen_blueprints_subtitle),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 0.5.sp
@@ -217,12 +219,12 @@ private fun TemplateExpressiveCard(
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         DropdownMenuItem(
-                            text = { Text("Edit") },
+                            text = { Text(stringResource(R.string.action_edit)) },
                             onClick = { showMenu = false; onEdit?.invoke() },
                             leadingIcon = { Icon(Icons.Rounded.Edit, null) }
                         )
                         DropdownMenuItem(
-                            text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                            text = { Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error) },
                             onClick = { showMenu = false; onDelete?.invoke() },
                             leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) }
                         )
@@ -252,6 +254,6 @@ private fun EmptyTemplatesState() {
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
     ) {
         Icon(Icons.Rounded.AutoAwesomeMotion, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.surfaceVariant)
-        Text("No blueprints yet", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.empty_blueprints), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

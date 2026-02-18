@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -21,17 +22,19 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.OneShotViewModel
 import com.example.tide.ui.viewmodel.RecurringViewModel
 import com.example.tide.ui.viewmodel.OneShotFilter
 
-private enum class RemindersTab(val title: String) {
-    TASKS("Tasks"),
-    ROUTINES("Routines")
+private enum class RemindersTab(val titleRes: Int) {
+    TASKS(R.string.nav_schedule), // Using Schedule for the tab too or keep Tasks? User didn't specify tab names.
+    // Let's use simple tab names
 }
 
+// Actually, let's stick to the screen titles.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RemindersScreen(
@@ -43,7 +46,7 @@ fun RemindersScreen(
     val recurringState by recurringVm.uiState.collectAsStateWithLifecycle()
     
     val snackbarHostState = remember { SnackbarHostState() }
-    var selectedTab by remember { mutableStateOf(RemindersTab.TASKS) }
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
     
     var reminderToDelete by remember { mutableStateOf<Pair<String, String>?>(null) } // ID to Title
 
@@ -51,8 +54,8 @@ fun RemindersScreen(
         oneShotVm.messages.collect { snackbarHostState.showSnackbar(it) }
     }
 
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == RemindersTab.ROUTINES) {
+    LaunchedEffect(selectedTabIndex) {
+        if (selectedTabIndex == 1) {
             recurringVm.activate()
         }
     }
@@ -60,22 +63,22 @@ fun RemindersScreen(
     if (reminderToDelete != null) {
         AlertDialog(
             onDismissRequest = { reminderToDelete = null },
-            title = { Text("Delete Reminder?") },
-            text = { Text("Are you sure you want to delete '${reminderToDelete?.second}'? This action cannot be undone.") },
+            title = { Text(stringResource(R.string.action_remove) + "?") },
+            text = { Text("Are you sure you want to remove '${reminderToDelete?.second}'? This action cannot be undone.") },
             confirmButton = {
                 TextButton(
                     onClick = {
                         reminderToDelete?.let { 
-                            if (selectedTab == RemindersTab.TASKS) oneShotVm.deleteReminder(it.first, it.second)
+                            if (selectedTabIndex == 0) oneShotVm.deleteReminder(it.first, it.second)
                             else recurringVm.deleteReminder(it.first, it.second)
                         }
                         reminderToDelete = null
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.action_remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { reminderToDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { reminderToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -93,24 +96,33 @@ fun RemindersScreen(
                 .padding(innerPadding)
         ) {
             SecondaryTabRow(
-                selectedTabIndex = selectedTab.ordinal,
+                selectedTabIndex = selectedTabIndex,
                 containerColor = MaterialTheme.colorScheme.background,
                 contentColor = MaterialTheme.colorScheme.primary,
                 divider = {}
             ) {
-                RemindersTab.entries.forEach { tab ->
-                    Tab(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        text = {
-                            Text(
-                                text = tab.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Medium
-                            )
-                        }
-                    )
-                }
+                Tab(
+                    selected = selectedTabIndex == 0,
+                    onClick = { selectedTabIndex = 0 },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.tab_tasks),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (selectedTabIndex == 0) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                )
+                Tab(
+                    selected = selectedTabIndex == 1,
+                    onClick = { selectedTabIndex = 1 },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.tab_routines),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (selectedTabIndex == 1) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                )
             }
 
             LazyColumn(
@@ -118,58 +130,54 @@ fun RemindersScreen(
                 contentPadding = PaddingValues(bottom = 100.dp, top = MaterialTheme.spacing.small),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
             ) {
-                when (selectedTab) {
-                    RemindersTab.TASKS -> {
-                        item {
-                            TaskFilters(
-                                selected = oneShotState.selectedFilter,
-                                onSelect = oneShotVm::setFilter
-                            )
-                        }
+                if (selectedTabIndex == 0) {
+                    item {
+                        TaskFilters(
+                            selected = oneShotState.selectedFilter,
+                            onSelect = oneShotVm::setFilter
+                        )
+                    }
 
-                        if (oneShotState.reminders.isEmpty()) {
-                            item { EmptyState("No tasks for this filter") }
-                        }
+                    if (oneShotState.reminders.isEmpty()) {
+                        item { EmptyState(stringResource(R.string.empty_schedule)) }
+                    }
 
+                    items(
+                        items = oneShotState.reminders,
+                        key = { "task_${it.id}" },
+                        contentType = { "task" }
+                    ) { item ->
+                        UnifiedReminderCard(
+                            title = item.title,
+                            subtitle = item.dueText,
+                            category = "Task",
+                            icon = Icons.AutoMirrored.Rounded.Assignment,
+                            onClick = { navController.navigate(TideRoutes.reminderDetail(item.id)) },
+                            onEdit = { navController.navigate(TideRoutes.reminderForm("edit", item.id)) },
+                            onDelete = { reminderToDelete = item.id to item.title }
+                        )
+                    }
+                } else {
+                    if (recurringState.sections.isEmpty()) {
+                        item { EmptyState(stringResource(R.string.empty_schedule)) }
+                    }
+
+                    recurringState.sections.forEach { section ->
+                        item { SectionLabel(section.category) }
                         items(
-                            items = oneShotState.reminders,
-                            key = { "task_${it.id}" },
-                            contentType = { "task" }
+                            items = section.reminders,
+                            key = { "routine_${it.id}" },
+                            contentType = { "routine" }
                         ) { item ->
                             UnifiedReminderCard(
                                 title = item.title,
-                                subtitle = item.dueText,
-                                category = "Task",
-                                icon = Icons.AutoMirrored.Rounded.Assignment,
+                                subtitle = item.nextOccurrenceText,
+                                category = item.cadenceBadge,
+                                icon = Icons.Rounded.Repeat,
                                 onClick = { navController.navigate(TideRoutes.reminderDetail(item.id)) },
                                 onEdit = { navController.navigate(TideRoutes.reminderForm("edit", item.id)) },
                                 onDelete = { reminderToDelete = item.id to item.title }
                             )
-                        }
-                    }
-
-                    RemindersTab.ROUTINES -> {
-                        if (recurringState.sections.isEmpty()) {
-                            item { EmptyState("No active routines yet") }
-                        }
-
-                        recurringState.sections.forEach { section ->
-                            item { SectionLabel(section.category) }
-                            items(
-                                items = section.reminders,
-                                key = { "routine_${it.id}" },
-                                contentType = { "routine" }
-                            ) { item ->
-                                UnifiedReminderCard(
-                                    title = item.title,
-                                    subtitle = item.nextOccurrenceText,
-                                    category = item.cadenceBadge,
-                                    icon = Icons.Rounded.Repeat,
-                                    onClick = { navController.navigate(TideRoutes.reminderDetail(item.id)) },
-                                    onEdit = { navController.navigate(TideRoutes.reminderForm("edit", item.id)) },
-                                    onDelete = { reminderToDelete = item.id to item.title }
-                                )
-                            }
                         }
                     }
                 }
@@ -192,13 +200,13 @@ private fun RemindersTopBar() {
             )
     ) {
         Text(
-            text = "Reminders",
+            text = stringResource(R.string.screen_schedule_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "Manage your tasks and routines",
+            text = stringResource(R.string.screen_schedule_subtitle),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 0.5.sp
@@ -287,12 +295,12 @@ private fun UnifiedReminderCard(
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Edit") },
+                        text = { Text(stringResource(R.string.action_edit)) },
                         onClick = { showMenu = false; onEdit() },
                         leadingIcon = { Icon(Icons.Rounded.Edit, null) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error) },
                         onClick = { showMenu = false; onDelete() },
                         leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) }
                     )

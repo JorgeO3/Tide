@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tide.data.repository.TideServiceLocator
+import com.example.tide.ui.utils.StableList
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -11,15 +12,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(FlowPreview::class)
 class OneShotViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
     private val settingsRepository = TideServiceLocator.settingsRepository(application)
@@ -73,12 +77,13 @@ class OneShotViewModel(application: Application) : AndroidViewModel(application)
                 }
 
                 OneShotUiState(
-                    reminders = uiItems,
+                    reminders = StableList(uiItems),
                     selectedFilter = selectedFilter,
                     searchQuery = query,
                     use24HourFormat = use24h
                 )
             }.flowOn(Dispatchers.Default)
+                .debounce(50)
                 .distinctUntilChanged()
                 .collect { state ->
                 _uiState.value = state
@@ -103,7 +108,7 @@ class OneShotViewModel(application: Application) : AndroidViewModel(application)
 }
 
 data class OneShotUiState(
-    val reminders: List<OneShotReminderItem> = emptyList(),
+    val reminders: StableList<OneShotReminderItem> = StableList(),
     val selectedFilter: OneShotFilter = OneShotFilter.UPCOMING,
     val searchQuery: String = "",
     val use24HourFormat: Boolean = false

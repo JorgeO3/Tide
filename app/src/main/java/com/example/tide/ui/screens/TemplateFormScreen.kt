@@ -15,12 +15,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
@@ -59,8 +61,8 @@ fun TemplateFormScreen(
         ) { focusManager.clearFocus() },
         topBar = {
             FormTopBar(
-                title = if (state.isEditMode) "Edit Blueprint" else "New Blueprint",
-                subtitle = if (state.isEditMode) "Refine your reminder pattern" else "Define a reusable reminder pattern",
+                title = if (state.isEditMode) stringResource(R.string.screen_blueprint_edit_title) else stringResource(R.string.screen_blueprint_new_title),
+                subtitle = if (state.isEditMode) stringResource(R.string.screen_blueprint_edit_subtitle) else stringResource(R.string.screen_blueprint_new_subtitle),
                 onBack = { navController.popBackStack() }
             )
         },
@@ -80,12 +82,12 @@ fun TemplateFormScreen(
         ) {
             // GENERAL INFORMATION
             item {
-                FormSection(title = "Identification") {
+                FormSection(title = stringResource(R.string.label_identification)) {
                     OutlinedTextField(
                         value = state.name,
                         onValueChange = vm::updateName,
-                        label = { Text("How should we call this blueprint?") },
-                        placeholder = { Text("e.g. Daily Medication") },
+                        label = { Text(stringResource(R.string.placeholder_blueprint_name)) },
+                        placeholder = { Text(stringResource(R.string.placeholder_blueprint_desc)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium
                     )
@@ -94,18 +96,20 @@ fun TemplateFormScreen(
 
             // REMINDER BLUEPRINT
             item {
-                FormSection(title = "Reminder Content") {
+                FormSection(title = stringResource(R.string.label_content)) {
                     OutlinedTextField(
                         value = state.title,
                         onValueChange = vm::updateTitle,
-                        label = { Text("Default reminder title") },
+                        label = { Text(stringResource(R.string.label_title)) },
+                        placeholder = { Text(stringResource(R.string.placeholder_reminder_title)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium
                     )
                     OutlinedTextField(
                         value = state.notes,
                         onValueChange = vm::updateNotes,
-                        label = { Text("Default notes (optional)") },
+                        label = { Text(stringResource(R.string.label_notes)) },
+                        placeholder = { Text(stringResource(R.string.placeholder_notes)) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         shape = MaterialTheme.shapes.medium
@@ -115,9 +119,9 @@ fun TemplateFormScreen(
 
             // CATEGORIZATION
             item {
-                FormSection(title = "Categorization") {
+                FormSection(title = stringResource(R.string.label_details)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Default Type", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.label_type), style = MaterialTheme.typography.bodyLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                             FilterChip(
                                 selected = state.type == ReminderType.ONE_SHOT,
@@ -137,7 +141,7 @@ fun TemplateFormScreen(
                     OutlinedTextField(
                         value = state.category,
                         onValueChange = vm::updateCategory,
-                        label = { Text("Category") },
+                        label = { Text(stringResource(R.string.label_category)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
                         trailingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, null) }
@@ -156,7 +160,10 @@ fun TemplateFormScreen(
                     if (state.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
                     } else {
-                        Text(if (state.isEditMode) "Save Changes" else "Create Blueprint", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = if (state.isEditMode) stringResource(R.string.action_save_changes) else stringResource(R.string.action_create),
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
                 }
             }
@@ -166,7 +173,7 @@ fun TemplateFormScreen(
 
 @Composable
 private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
@@ -175,17 +182,16 @@ private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
                 end = MaterialTheme.spacing.screenPadding,
                 top = MaterialTheme.spacing.large,
                 bottom = MaterialTheme.spacing.small
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-            }
-            Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+        }
+        Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -194,7 +200,7 @@ private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
         Text(
-            text = title.uppercase(),
+            text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,

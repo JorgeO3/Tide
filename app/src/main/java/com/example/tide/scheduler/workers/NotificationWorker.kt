@@ -94,7 +94,7 @@ class NotificationWorker(
                 quietMode == QuietHoursMode.DELAY
             ) {
                 val delayedTo = QuietHoursPolicy.nextEndTime(
-                    now = now,
+                    candidate = now,
                     zoneId = ZoneId.systemDefault(),
                     start = quietStart,
                     end = quietEnd

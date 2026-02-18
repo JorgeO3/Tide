@@ -162,14 +162,14 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
     fun save() {
         val state = _uiState.value
         if (state.title.isBlank()) {
-            viewModelScope.launch { _events.emit(ReminderFormEvent.Message("Title is required")) }
+            viewModelScope.launch { _events.emit(ReminderFormEvent.Message("Title required")) }
             return
         }
 
         val scheduledAt = parseScheduledInstant(state.scheduledDate, state.scheduledTime)
         if (scheduledAt == null) {
             viewModelScope.launch {
-                _events.emit(ReminderFormEvent.Message("Invalid date/time. Use YYYY-MM-DD and HH:MM"))
+                _events.emit(ReminderFormEvent.Message("Invalid schedule"))
             }
             return
         }

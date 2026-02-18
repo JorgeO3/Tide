@@ -12,11 +12,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.settings.export.ConflictPolicy
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
@@ -50,8 +52,8 @@ fun ExportImportScreen(
     Scaffold(
         topBar = {
             SecondaryTopBar(
-                title = "Export & Import",
-                subtitle = "Manage your data and backups",
+                title = stringResource(R.string.screen_backups_title),
+                subtitle = stringResource(R.string.screen_backups_subtitle),
                 onBack = { navController.popBackStack() }
             )
         },
@@ -75,7 +77,7 @@ fun ExportImportScreen(
                     Row(modifier = Modifier.padding(MaterialTheme.spacing.large), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
                         Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.tertiary)
                         Text(
-                            "Your backups are encrypted. You will need your master key to restore them on another device.",
+                            stringResource(R.string.backup_security_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
@@ -86,10 +88,10 @@ fun ExportImportScreen(
             // EXPORT SECTION
             item {
                 SettingsActionSection(
-                    title = "Backup",
-                    description = "Save your reminders and settings to a secure file.",
+                    title = stringResource(R.string.label_backup),
+                    description = stringResource(R.string.label_backup_desc),
                     icon = Icons.Rounded.CloudUpload,
-                    buttonText = "Export Data",
+                    buttonText = stringResource(R.string.action_export),
                     onClick = { exportLauncher.launch("tide_backup_${System.currentTimeMillis()}.tide") }
                 )
             }
@@ -97,25 +99,25 @@ fun ExportImportScreen(
             // IMPORT SECTION
             item {
                 SettingsActionSection(
-                    title = "Restore",
-                    description = "Restore your reminders from a previously exported file.",
+                    title = stringResource(R.string.label_restore),
+                    description = stringResource(R.string.label_restore_desc),
                     icon = Icons.Rounded.CloudDownload,
-                    buttonText = "Import Data",
+                    buttonText = stringResource(R.string.action_import),
                     onClick = { importLauncher.launch(arrayOf("application/octet-stream", "*/*")) }
                 )
             }
 
             // OPTIONS
             item {
-                FormSection(title = "Options") {
+                FormSection(title = stringResource(R.string.label_options)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Include Settings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Backup your app preferences too", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.label_include_settings), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.label_include_settings_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(
                             checked = state.includeSettings,
@@ -168,7 +170,7 @@ private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit)
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
         }
         Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
         Column {
@@ -182,7 +184,7 @@ private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit)
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
         Text(
-            text = title.uppercase(),
+            text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,

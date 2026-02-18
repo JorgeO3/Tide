@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.tide.data.entity.InstanceKind
 import com.example.tide.data.entity.ScheduleEntity
 import com.example.tide.data.repository.TideServiceLocator
+import com.example.tide.ui.utils.StableList
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -13,16 +14,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(FlowPreview::class)
 class RecurringViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
     private val settingsRepository = TideServiceLocator.settingsRepository(application)
@@ -32,12 +36,17 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
     private val _messages = MutableSharedFlow<String>()
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
-    init {
+    private var activated = false
+
+    /** Called the first time the Routines tab is selected. Starts the DB flow lazily. */
+    fun activate() {
+        if (activated) return
+        activated = true
         viewModelScope.launch {
             combine(
                 repository.recurringReminders(),
                 repository.allSchedules(),
-                repository.upcomingScheduled(400),
+                repository.upcomingScheduled(50),
                 settingsRepository.use24HourFormat
             ) { reminders, schedules, upcoming, use24h ->
                 val scheduleMap = schedules.associateBy { it.reminderId }
@@ -64,11 +73,12 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
                                 )
                             }
                             .sortedBy { it.nextOccurrenceAt ?: Instant.MAX }
-                        RecurringSection(category = entry.key, reminders = items)
+                        RecurringSection(category = entry.key, reminders = StableList(items))
                     }
 
-                RecurringUiState(sections = sections, use24HourFormat = use24h)
+                RecurringUiState(sections = StableList(sections), use24HourFormat = use24h)
             }.flowOn(Dispatchers.Default)
+                .debounce(50)
                 .distinctUntilChanged()
                 .collect { _uiState.value = it }
         }
@@ -83,13 +93,13 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
 }
 
 data class RecurringUiState(
-    val sections: List<RecurringSection> = emptyList(),
+    val sections: StableList<RecurringSection> = StableList(),
     val use24HourFormat: Boolean = false
 )
 
 data class RecurringSection(
     val category: String,
-    val reminders: List<RecurringReminderItem>
+    val reminders: StableList<RecurringReminderItem>
 )
 
 data class RecurringReminderItem(
@@ -134,17 +144,17 @@ private fun formatRelativeTime(scheduledAt: Instant): String {
     }
 }
 
+// Cached formatters — avoids allocating a new DateTimeFormatter on every call
+private val recurringFormatter24 = DateTimeFormatter.ofPattern("EEE, MMM d HH:mm", Locale.getDefault())
+private val recurringFormatter12 = DateTimeFormatter.ofPattern("EEE, MMM d h:mm a", Locale.getDefault())
+
 private fun formatNextOccurrence(scheduledAt: Instant?, use24h: Boolean): String {
     if (scheduledAt == null) return "Next: not scheduled"
-    val pattern = if (use24h) "EEE, MMM d HH:mm" else "EEE, MMM d h:mm a"
+    val formatter = if (use24h) recurringFormatter24 else recurringFormatter12
     return buildString {
         append("Next: ")
         append(formatRelativeTime(scheduledAt))
         append(" | ")
-        append(
-            scheduledAt
-                .atZone(ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
-        )
+        append(scheduledAt.atZone(ZoneId.systemDefault()).format(formatter))
     }
 }

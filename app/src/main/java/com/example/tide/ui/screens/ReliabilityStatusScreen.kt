@@ -13,12 +13,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.viewmodel.ReliabilityViewModel
@@ -39,8 +41,8 @@ fun ReliabilityStatusScreen(
     Scaffold(
         topBar = {
             SecondaryTopBar(
-                title = "Reliability",
-                subtitle = "System health and diagnostics",
+                title = stringResource(R.string.screen_reliability_title),
+                subtitle = stringResource(R.string.screen_reliability_subtitle),
                 onBack = { navController.popBackStack() }
             )
         },
@@ -70,8 +72,15 @@ fun ReliabilityStatusScreen(
                             modifier = Modifier.size(32.dp)
                         )
                         Column {
-                            Text(if (allGood) "System is Healthy" else "Attention Required", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(if (allGood) "All reminder delivery systems are operational." else "Some settings might delay your reminders.", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                if (allGood) stringResource(R.string.reliability_system_healthy) else stringResource(R.string.reliability_attention_required), 
+                                style = MaterialTheme.typography.titleMedium, 
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                if (allGood) stringResource(R.string.reliability_healthy_desc) else stringResource(R.string.reliability_warning_desc), 
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }
@@ -79,7 +88,7 @@ fun ReliabilityStatusScreen(
 
             // PERMISSIONS SECTION
             item {
-                FormSection(title = "Permissions") {
+                FormSection(title = stringResource(R.string.label_permissions)) {
                     StatusRow(
                         icon = Icons.Rounded.Notifications,
                         label = "Notifications",
@@ -97,7 +106,7 @@ fun ReliabilityStatusScreen(
 
             // CHANNELS SECTION
             item {
-                FormSection(title = "Notification Channels") {
+                FormSection(title = stringResource(R.string.label_channels)) {
                     state.channelDiagnostics.forEach { channel ->
                         StatusRow(
                             icon = Icons.Rounded.Tune,
@@ -111,7 +120,7 @@ fun ReliabilityStatusScreen(
 
             // ACTIONS
             item {
-                FormSection(title = "Maintenance") {
+                FormSection(title = stringResource(R.string.label_maintenance)) {
                     Button(
                         onClick = vm::reconcileNow,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -120,7 +129,7 @@ fun ReliabilityStatusScreen(
                     ) {
                         Icon(Icons.Rounded.Refresh, null)
                         Spacer(Modifier.width(MaterialTheme.spacing.medium))
-                        Text("Reconcile Schedule Now")
+                        Text(stringResource(R.string.action_reconcile))
                     }
                 }
             }
@@ -157,7 +166,7 @@ private fun StatusRow(icon: ImageVector, label: String, status: String, isError:
 
 @Composable
 private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
@@ -166,17 +175,16 @@ private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit)
                 end = MaterialTheme.spacing.screenPadding,
                 top = MaterialTheme.spacing.large,
                 bottom = MaterialTheme.spacing.small
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-            }
-            Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+        }
+        Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -185,7 +193,7 @@ private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit)
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
         Text(
-            text = title.uppercase(),
+            text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,

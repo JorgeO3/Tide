@@ -47,5 +47,5 @@ object CadenceOffsetCodec {
         return rawValue * multiplier
     }
 
-    private val TOKEN = Regex("([+-]?\\d+)([dhmDHM])")
+    private val TOKEN = Regex("([+-]?\\d+)([dhm])")
 }

@@ -47,7 +47,7 @@ fun OneShotScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.one_shot_title)) }
+                title = { Text(stringResource(R.string.title_one_shot)) }
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },

@@ -9,6 +9,7 @@ import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.ScheduledInstanceEntity
 import com.example.tide.data.repository.TideServiceLocator
 import com.example.tide.scheduler.workers.NotificationActionWorker
+import com.example.tide.ui.utils.StableList
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -16,16 +17,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(FlowPreview::class)
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TideServiceLocator.reminderRepository(application)
     private val settingsRepository = TideServiceLocator.settingsRepository(application)
@@ -94,7 +98,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     }
 
                     HomeUiState(
-                        nextUp = content.nextUp,
+                        nextUp = StableList(content.nextUp),
                         use24HourFormat = content.use24HourFormat,
                         reliabilityBanner = reliabilityIssues
                             .takeIf { it.isNotEmpty() }
@@ -107,6 +111,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 .flowOn(Dispatchers.Default)
+                .debounce(50)
                 .distinctUntilChanged()
                 .collect { state ->
                 _uiState.value = state
@@ -149,7 +154,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 data class HomeUiState(
-    val nextUp: List<HomeNextUpItem> = emptyList(),
+    val nextUp: StableList<HomeNextUpItem> = StableList(),
     val reliabilityBanner: HomeReliabilityBanner? = null,
     val use24HourFormat: Boolean = false
 )

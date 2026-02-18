@@ -59,32 +59,24 @@ class CadenceEngine {
         if (notifications.isEmpty()) return notifications
         val sorted = notifications.sorted()
         val due = sorted.last()
+        // DUE is always preserved; early-return when already within budget.
         if (sorted.size <= maxPerDay) return sorted
-        
-        val filtered = mutableListOf<Instant>()
-        val limitWithoutDue = (maxPerDay - 1).coerceAtLeast(1)
-        var lastAdded = sorted.first()
-        if (lastAdded != due) {
-            filtered.add(lastAdded)
-        }
 
-        for (i in 1 until sorted.size) {
-            val current = sorted[i]
-            if (current == due) continue
-            val hoursSinceLast = ChronoUnit.HOURS.between(lastAdded, current)
-            
-            if (hoursSinceLast >= minIntervalHours && filtered.size < limitWithoutDue) {
-                filtered.add(current)
-                lastAdded = current
+        // Fill pre-alert slots respecting minIntervalHours, then append DUE.
+        val preAlertSlots = (maxPerDay - 1).coerceAtLeast(0)
+        val preAlerts = mutableListOf<Instant>()
+        var lastAdded: Instant? = null
+
+        for (candidate in sorted) {
+            if (candidate == due) continue
+            if (preAlerts.size >= preAlertSlots) break
+            val hoursSinceLast = lastAdded?.let { ChronoUnit.HOURS.between(it, candidate) } ?: Long.MAX_VALUE
+            if (hoursSinceLast >= minIntervalHours) {
+                preAlerts.add(candidate)
+                lastAdded = candidate
             }
         }
 
-        if (filtered.size < maxPerDay) {
-            filtered.add(due)
-        } else {
-            filtered[filtered.lastIndex] = due
-        }
-        
-        return filtered.distinct().sorted()
+        return (preAlerts + due).distinct().sorted()
     }
 }

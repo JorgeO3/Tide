@@ -21,12 +21,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.settings.QuietHoursMode
@@ -82,12 +84,12 @@ fun SettingsScreen(
                         TimeField.DEFAULT_TIME -> vm.updateDefaultTime(value)
                     }
                     activeTimeField = null
-                }) { Text("Confirm") }
+                }) { Text(stringResource(R.string.action_apply)) }
             },
             dismissButton = {
-                TextButton(onClick = { activeTimeField = null }) { Text("Cancel") }
+                TextButton(onClick = { activeTimeField = null }) { Text(stringResource(R.string.action_cancel)) }
             },
-            title = { Text("Select Time") },
+            title = { Text(stringResource(R.string.label_time)) },
             text = { 
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     TimePicker(state = pickerState) 
@@ -101,14 +103,14 @@ fun SettingsScreen(
         var text by remember { mutableStateOf(state.rollingWindowDays.toString()) }
         AlertDialog(
             onDismissRequest = { showRollingWindowDialog = false },
-            title = { Text("Rolling Window") },
+            title = { Text(stringResource(R.string.settings_rolling_window)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("How many days in the future to schedule reminders.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.settings_rolling_window_desc), style = MaterialTheme.typography.bodyMedium)
                     OutlinedTextField(
                         value = text,
                         onValueChange = { text = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Days (7-365)") },
+                        label = { Text(stringResource(R.string.settings_days_label)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = MaterialTheme.shapes.medium
@@ -119,10 +121,10 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     vm.updateRollingWindowDays(text)
                     showRollingWindowDialog = false
-                }) { Text("Save") }
+                }) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showRollingWindowDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showRollingWindowDialog = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -141,10 +143,10 @@ fun SettingsScreen(
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
             item {
-                SettingsSection(title = "General") {
+                SettingsSection(title = stringResource(R.string.label_general)) {
                     SettingsItem(
                         icon = Icons.Rounded.Schedule,
-                        title = "Time Format",
+                        title = stringResource(R.string.settings_time_format),
                         subtitle = if (state.use24HourFormat) "24-hour clock (13:00)" else "12-hour clock (1:00 PM)"
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
@@ -165,14 +167,14 @@ fun SettingsScreen(
 
                     SettingsItem(
                         icon = Icons.Rounded.Bedtime,
-                        title = "Quiet Hours",
+                        title = stringResource(R.string.settings_quiet_hours),
                         subtitle = "${formatTime(state.quietHoursStart, state.use24HourFormat)} - ${formatTime(state.quietHoursEnd, state.use24HourFormat)}",
                         onClick = { activeTimeField = TimeField.QUIET_START }
                     )
                     
                     SettingsItem(
                         icon = Icons.Rounded.NotificationsPaused,
-                        title = "Quiet Mode",
+                        title = stringResource(R.string.settings_quiet_mode),
                         subtitle = if (state.quietHoursMode == QuietHoursMode.SILENT) "Mute notifications" else "Delay until morning"
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
@@ -193,14 +195,14 @@ fun SettingsScreen(
 
                     SettingsItem(
                         icon = Icons.Rounded.Alarm,
-                        title = "Default Reminder Time",
+                        title = stringResource(R.string.settings_default_time),
                         subtitle = formatTime(state.defaultTime, state.use24HourFormat),
                         onClick = { activeTimeField = TimeField.DEFAULT_TIME }
                     )
 
                     SettingsItem(
                         icon = Icons.Rounded.Timeline,
-                        title = "Rolling Window",
+                        title = stringResource(R.string.settings_rolling_window),
                         subtitle = "${state.rollingWindowDays} days pre-scheduled",
                         onClick = { showRollingWindowDialog = true }
                     )
@@ -208,23 +210,23 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection(title = "Default Cadences") {
+                SettingsSection(title = stringResource(R.string.settings_cadences)) {
                     CadenceSettingsRow(
-                        title = "One-shot",
+                        title = stringResource(R.string.settings_label_one_shot),
                         selected = state.defaultOneShotCadence,
                         onSelect = vm::updateOneShotCadence,
                         customValue = state.customOneShotCadenceOffsets,
                         onCustomSave = vm::updateCustomOneShotOffsets
                     )
                     CadenceSettingsRow(
-                        title = "Monthly",
+                        title = stringResource(R.string.settings_label_monthly),
                         selected = state.defaultMonthlyCadence,
                         onSelect = vm::updateMonthlyCadence,
                         customValue = state.customMonthlyCadenceOffsets,
                         onCustomSave = vm::updateCustomMonthlyOffsets
                     )
                     CadenceSettingsRow(
-                        title = "Yearly",
+                        title = stringResource(R.string.settings_label_yearly),
                         selected = state.defaultYearlyCadence,
                         onSelect = vm::updateYearlyCadence,
                         customValue = state.customYearlyCadenceOffsets,
@@ -234,10 +236,10 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection(title = "System & Data") {
+                SettingsSection(title = stringResource(R.string.settings_system_data)) {
                     SettingsActionItem(
                         icon = Icons.Rounded.Notifications,
-                        title = "App Notification Settings",
+                        title = stringResource(R.string.settings_notifications),
                         onClick = {
                             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -248,30 +250,30 @@ fun SettingsScreen(
                     
                     SettingsActionItem(
                         icon = Icons.Rounded.Backup,
-                        title = "Export / Import Data",
+                        title = stringResource(R.string.screen_backups_title),
                         onClick = { navController.navigate(TideRoutes.EXPORT_IMPORT) }
                     )
                     
                     SettingsActionItem(
                         icon = Icons.Rounded.HealthAndSafety,
-                        title = "Reliability Status",
+                        title = stringResource(R.string.screen_reliability_title),
                         onClick = { navController.navigate(TideRoutes.RELIABILITY_STATUS) }
                     )
                 }
             }
 
             item {
-                SettingsSection(title = "Advanced") {
+                SettingsSection(title = stringResource(R.string.settings_advanced)) {
                     SettingsActionItem(
                         icon = Icons.Rounded.Tune,
-                        title = "Cadence Presets",
+                        title = stringResource(R.string.screen_presets_title),
                         onClick = { navController.navigate(TideRoutes.CADENCE_PRESETS) }
                     )
 
                     SettingsItem(
                         icon = Icons.Rounded.BugReport,
-                        title = "Debug Mode",
-                        subtitle = "Enable advanced logging and event viewer"
+                        title = stringResource(R.string.settings_debug),
+                        subtitle = stringResource(R.string.settings_debug_desc)
                     ) {
                         Switch(
                             checked = state.debugMode,
@@ -282,7 +284,7 @@ fun SettingsScreen(
                     if (state.debugMode) {
                         SettingsActionItem(
                             icon = Icons.Rounded.History,
-                            title = "View Event Log",
+                            title = stringResource(R.string.settings_view_log),
                             onClick = { navController.navigate(TideRoutes.EVENT_LOG) }
                         )
                     }
@@ -306,13 +308,13 @@ private fun SettingsTopBar() {
             )
     ) {
         Text(
-            text = "Settings",
+            text = stringResource(R.string.screen_preferences_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "Customize your tide experience",
+            text = stringResource(R.string.screen_preferences_subtitle),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 0.5.sp
@@ -433,12 +435,12 @@ private fun CadenceSettingsRow(
         var text by remember { mutableStateOf(customValue) }
         AlertDialog(
             onDismissRequest = { showCustomDialog = false },
-            title = { Text("Custom $title Cadence") },
+            title = { Text(stringResource(R.string.settings_custom_cadence_title, title)) },
             text = {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Offsets (e.g. -1d, 0h)") },
+                    label = { Text(stringResource(R.string.settings_offsets_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium
                 )
@@ -447,10 +449,10 @@ private fun CadenceSettingsRow(
                 TextButton(onClick = {
                     onCustomSave(text)
                     showCustomDialog = false
-                }) { Text("Save") }
+                }) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showCustomDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showCustomDialog = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }

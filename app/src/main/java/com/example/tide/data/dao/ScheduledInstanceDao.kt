@@ -23,6 +23,10 @@ interface ScheduledInstanceDao {
     
     @Query("SELECT * FROM scheduled_instances WHERE status = 'SCHEDULED' AND scheduledAt <= :endTime ORDER BY scheduledAt ASC")
     fun getScheduledUpTo(endTime: Instant): Flow<List<ScheduledInstanceEntity>>
+
+    @Query("SELECT * FROM scheduled_instances WHERE status = 'SCHEDULED' AND scheduledAt <= :endTime ORDER BY scheduledAt ASC")
+    suspend fun getScheduledUpToSync(endTime: Instant): List<ScheduledInstanceEntity>
+
     
     @Query("SELECT * FROM scheduled_instances WHERE instanceId = :instanceId")
     fun getByInstanceId(instanceId: String): Flow<ScheduledInstanceEntity?>

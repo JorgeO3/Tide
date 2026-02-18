@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.tide.R
 
 object TideRoutes {
     const val HOME = "home"
@@ -47,13 +48,13 @@ object TideRoutes {
 
 data class TopLevelDestination(
     val route: String,
-    val label: String,
+    val labelRes: Int,
     val icon: ImageVector
 )
 
 val dockDestinations = listOf(
-    TopLevelDestination(TideRoutes.HOME, "Home", Icons.Rounded.Home),
-    TopLevelDestination(TideRoutes.REMINDERS, "Reminders", Icons.Rounded.Notifications),
-    TopLevelDestination(TideRoutes.TEMPLATES, "Templates", Icons.Rounded.Layers),
-    TopLevelDestination(TideRoutes.SETTINGS, "Settings", Icons.Rounded.Settings)
+    TopLevelDestination(TideRoutes.HOME, R.string.nav_overview, Icons.Rounded.Home),
+    TopLevelDestination(TideRoutes.REMINDERS, R.string.nav_schedule, Icons.Rounded.Notifications),
+    TopLevelDestination(TideRoutes.TEMPLATES, R.string.nav_blueprints, Icons.Rounded.Layers),
+    TopLevelDestination(TideRoutes.SETTINGS, R.string.nav_preferences, Icons.Rounded.Settings)
 )

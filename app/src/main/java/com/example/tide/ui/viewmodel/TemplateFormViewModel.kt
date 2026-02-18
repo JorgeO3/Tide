@@ -54,7 +54,7 @@ class TemplateFormViewModel(application: Application) : AndroidViewModel(applica
     fun save() {
         val state = _uiState.value
         if (state.name.isBlank() || state.title.isBlank()) {
-            viewModelScope.launch { _events.emit(TemplateFormEvent.Message("Name and Title are required")) }
+            viewModelScope.launch { _events.emit(TemplateFormEvent.Message("Name and Title required")) }
             return
         }
 

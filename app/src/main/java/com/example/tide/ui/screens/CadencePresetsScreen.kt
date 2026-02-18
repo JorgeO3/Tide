@@ -13,12 +13,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.viewmodel.CadencePresetsViewModel
@@ -39,8 +41,8 @@ fun CadencePresetsScreen(
     Scaffold(
         topBar = {
             SecondaryTopBar(
-                title = "Cadence Presets",
-                subtitle = "Notification alert profiles",
+                title = stringResource(R.string.screen_presets_title),
+                subtitle = stringResource(R.string.screen_presets_subtitle),
                 onBack = { navController.popBackStack() }
             )
         },
@@ -96,7 +98,7 @@ private fun PresetCard(
                     }
                 } else {
                     TextButton(onClick = onSetDefault) {
-                        Text("Set Default", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_set_default), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -118,7 +120,7 @@ private fun PresetCard(
 
 @Composable
 private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
@@ -127,17 +129,16 @@ private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit)
                 end = MaterialTheme.spacing.screenPadding,
                 top = MaterialTheme.spacing.large,
                 bottom = MaterialTheme.spacing.small
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-            }
-            Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+        }
+        Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

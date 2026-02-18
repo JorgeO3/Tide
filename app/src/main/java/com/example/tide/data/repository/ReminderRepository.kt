@@ -177,10 +177,13 @@ class ReminderRepository(
         }
     }
 
-    private fun enqueueReconcile(uniqueName: String) {
+    private fun enqueueReconcile(@Suppress("UNUSED_PARAMETER") uniqueName: String) {
+        // Always use the same unique name so WorkManager deduplicates concurrent
+        // reconcile requests. KEEP means an already-queued reconcile is not cancelled;
+        // the running worker will pick up any changes made since it started.
         WorkManager.getInstance(context).enqueueUniqueWork(
-            uniqueName,
-            ExistingWorkPolicy.REPLACE,
+            "tide_reconcile",
+            ExistingWorkPolicy.KEEP,
             ReconciliationWorker.createRequest()
         )
     }

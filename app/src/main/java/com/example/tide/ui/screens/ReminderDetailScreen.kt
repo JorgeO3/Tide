@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.data.entity.InstanceStatus
@@ -90,7 +93,7 @@ fun ReminderDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
                     ) {
                         Icon(Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(32.dp))
-                        Text("Next Occurrence", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
+                        Text(stringResource(R.string.label_preview), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                         Text(
                             text = reminder.dueAt?.atZone(zoneId)?.format(formatter) ?: "Not scheduled",
                             style = MaterialTheme.typography.headlineSmall,
@@ -104,11 +107,11 @@ fun ReminderDetailScreen(
 
             // DETAILS SECTION
             item {
-                DetailSection(title = "About this reminder") {
-                    DetailRow(icon = Icons.Rounded.Notes, label = "Notes", value = reminder.notes ?: "No additional notes")
+                DetailSection(title = stringResource(R.string.label_details)) {
+                    DetailRow(icon = Icons.AutoMirrored.Rounded.Notes, label = stringResource(R.string.label_notes), value = reminder.notes ?: "No additional notes")
                     DetailRow(
                         icon = if (reminder.type == ReminderType.RECURRING) Icons.Rounded.Repeat else Icons.Rounded.Notifications,
-                        label = "Type",
+                        label = stringResource(R.string.label_type),
                         value = if (reminder.type == ReminderType.RECURRING) "Recurring Routine" else "One-shot Task"
                     )
                     state.schedule?.let {
@@ -123,9 +126,9 @@ fun ReminderDetailScreen(
 
             // INSTANCES SECTION
             item {
-                DetailSection(title = "Recent Timeline") {
+                DetailSection(title = stringResource(R.string.label_history)) {
                     if (state.instances.isEmpty()) {
-                        Text("No history recorded yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.empty_history), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         state.instances.take(5).forEach { instance ->
                             TimelineItem(
@@ -149,7 +152,7 @@ fun ReminderDetailScreen(
                     ) {
                         Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(MaterialTheme.spacing.small))
-                        Text("Edit")
+                        Text(stringResource(R.string.action_edit))
                     }
                     
                     OutlinedButton(
@@ -168,7 +171,7 @@ fun ReminderDetailScreen(
 
 @Composable
 private fun DetailTopBar(title: String, subtitle: String, onBack: () -> Unit) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
@@ -177,17 +180,16 @@ private fun DetailTopBar(title: String, subtitle: String, onBack: () -> Unit) {
                 end = MaterialTheme.spacing.screenPadding,
                 top = MaterialTheme.spacing.large,
                 bottom = MaterialTheme.spacing.small
-            )
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-            }
-            Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+        }
+        Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -196,7 +198,7 @@ private fun DetailTopBar(title: String, subtitle: String, onBack: () -> Unit) {
 private fun DetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
         Text(
-            text = title.uppercase(),
+            text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,

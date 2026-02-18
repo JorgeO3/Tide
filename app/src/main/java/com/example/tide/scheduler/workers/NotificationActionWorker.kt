@@ -94,7 +94,7 @@ class NotificationActionWorker(
                         )
                     ) {
                         QuietHoursPolicy.nextEndTime(
-                            now = now,
+                            candidate = candidateSnooze,
                             zoneId = ZoneId.systemDefault(),
                             start = quietStart,
                             end = quietEnd
@@ -133,7 +133,7 @@ class NotificationActionWorker(
                             timestamp = Instant.now(),
                             reminderId = reminderId,
                             instanceId = instanceId,
-                            eventType = EventType.NOTIF_POSTED,
+                            eventType = EventType.OPENED,
                             metadata = "Open action tapped"
                         )
                     )

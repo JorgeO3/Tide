@@ -11,14 +11,17 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.viewmodel.EventLogViewModel
@@ -33,14 +36,14 @@ fun EventLogScreen(
     vm: EventLogViewModel = viewModel()
 ) {
     val events by vm.events.collectAsStateWithLifecycle(initialValue = emptyList())
-    val zoneId = ZoneId.systemDefault()
-    val formatter = DateTimeFormatter.ofPattern("MMM d, HH:mm:ss", Locale.getDefault())
+    val zoneId = remember { ZoneId.systemDefault() }
+    val formatter = remember { DateTimeFormatter.ofPattern("MMM d, HH:mm:ss", Locale.getDefault()) }
 
     Scaffold(
         topBar = {
             SecondaryTopBar(
-                title = "Event Log",
-                subtitle = "System activity history",
+                title = stringResource(R.string.screen_event_log_title),
+                subtitle = stringResource(R.string.screen_event_log_subtitle),
                 onBack = { navController.popBackStack() }
             )
         },
@@ -135,7 +138,7 @@ private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit)
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
         }
         Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
         Column {
@@ -150,7 +153,7 @@ private fun EmptyLogState() {
     Box(modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.huge), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
             Icon(Icons.Rounded.History, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.surfaceVariant)
-            Text("No events recorded yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.empty_log), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

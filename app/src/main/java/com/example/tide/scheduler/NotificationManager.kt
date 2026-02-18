@@ -116,7 +116,7 @@ class TideNotificationManager(private val context: Context) {
             .build()
 
         notificationManager.notify(instanceId.hashCode(), notification)
-        notificationManager.notify(groupKey.hashCode(), buildGroupSummary(groupKey, category, scheduledAt))
+        notificationManager.notify(groupKey.hashCode(), buildGroupSummary(groupKey, category, scheduledAt, channelId))
         return true
     }
 
@@ -147,12 +147,12 @@ class TideNotificationManager(private val context: Context) {
         )
     }
 
-    private fun buildGroupSummary(groupKey: String, category: String, scheduledAt: Instant): android.app.Notification {
+    private fun buildGroupSummary(groupKey: String, category: String, scheduledAt: Instant, channel: String = CHANNEL_REMINDERS_NORMAL): android.app.Notification {
         val dayText = scheduledAt
             .atZone(ZoneId.systemDefault())
             .toLocalDate()
             .format(DateTimeFormatter.ISO_LOCAL_DATE)
-        return NotificationCompat.Builder(context, CHANNEL_REMINDERS_NORMAL)
+        return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("$category reminders")
             .setContentText("Notifications for $dayText")

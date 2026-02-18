@@ -44,7 +44,7 @@ fun RecurringScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.recurring_title)) }
+                title = { Text(stringResource(R.string.title_recurring)) }
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },

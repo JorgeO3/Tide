@@ -170,7 +170,6 @@ class ExportManager(private val context: Context) {
                         val json = array.getJSONObject(index)
                         database.alarmMapDao().insert(
                             AlarmMapEntity(
-                                id = json.getString("id"),
                                 instanceId = json.getString("instanceId"),
                                 requestCode = json.getInt("requestCode"),
                                 pendingIntentKey = json.getString("pendingIntentKey"),
@@ -342,7 +341,6 @@ class ExportManager(private val context: Context) {
         values.forEach { alarm ->
             array.put(
                 JSONObject()
-                    .put("id", alarm.id)
                     .put("instanceId", alarm.instanceId)
                     .put("requestCode", alarm.requestCode)
                     .put("pendingIntentKey", alarm.pendingIntentKey)

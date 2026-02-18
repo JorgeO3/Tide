@@ -66,7 +66,7 @@ class ReconciliationWorker(
             }
 
             // Get current instances
-            val currentInstances = database.scheduledInstanceDao().getScheduledUpTo(windowEnd).first()
+            val currentInstances = database.scheduledInstanceDao().getScheduledUpToSync(windowEnd)
 
             // Diff and apply changes
             val diffResult = algorithm.diffScheduledInstances(currentInstances, desiredInstances)

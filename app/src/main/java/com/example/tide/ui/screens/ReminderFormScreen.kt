@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +37,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.data.entity.*
@@ -97,9 +99,9 @@ fun ReminderFormScreen(
                         vm.updateScheduledDate(date.toString())
                     }
                     showDatePicker = false
-                }) { Text("Confirm") }
+                }) { Text(stringResource(R.string.action_apply)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.action_cancel)) } }
         ) { DatePicker(state = datePickerState) }
     }
 
@@ -116,10 +118,10 @@ fun ReminderFormScreen(
                 TextButton(onClick = {
                     vm.updateScheduledTime(String.format(Locale.US, "%02d:%02d", timePickerState.hour, timePickerState.minute))
                     showTimePicker = false
-                }) { Text("Confirm") }
+                }) { Text(stringResource(R.string.action_apply)) }
             },
-            dismissButton = { TextButton(onClick = { showTimePicker = false }) { Text("Cancel") } },
-            title = { Text("Select Time") },
+            dismissButton = { TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.action_cancel)) } },
+            title = { Text(stringResource(R.string.label_time)) },
             text = { 
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     TimePicker(state = timePickerState) 
@@ -135,8 +137,8 @@ fun ReminderFormScreen(
         ) { focusManager.clearFocus() },
         topBar = {
             FormTopBar(
-                title = if (state.isEditMode) "Edit Reminder" else "New Reminder",
-                subtitle = if (state.isEditMode) "Update your existing task" else "Create a new tide in your life",
+                title = if (state.isEditMode) stringResource(R.string.screen_reminder_edit_title) else stringResource(R.string.screen_reminder_new_title),
+                subtitle = if (state.isEditMode) stringResource(R.string.screen_reminder_edit_subtitle) else stringResource(R.string.screen_reminder_new_subtitle),
                 onBack = { navController.popBackStack() }
             )
         },
@@ -156,18 +158,20 @@ fun ReminderFormScreen(
         ) {
             // BASIC INFO SECTION
             item {
-                FormSection(title = "General") {
+                FormSection(title = stringResource(R.string.label_content)) {
                     OutlinedTextField(
                         value = state.title,
                         onValueChange = vm::updateTitle,
-                        label = { Text("What needs to be done?") },
+                        label = { Text(stringResource(R.string.label_title)) },
+                        placeholder = { Text(stringResource(R.string.placeholder_reminder_title)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium
                     )
                     OutlinedTextField(
                         value = state.notes,
                         onValueChange = vm::updateNotes,
-                        label = { Text("Add some notes (optional)") },
+                        label = { Text(stringResource(R.string.label_notes)) },
+                        placeholder = { Text(stringResource(R.string.placeholder_notes)) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         shape = MaterialTheme.shapes.medium
@@ -177,7 +181,7 @@ fun ReminderFormScreen(
 
             // SCHEDULE SECTION
             item {
-                FormSection(title = "Schedule") {
+                FormSection(title = stringResource(R.string.label_schedule)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                         Surface(
                             modifier = Modifier.weight(1f).clickable { showDatePicker = true },
@@ -185,7 +189,7 @@ fun ReminderFormScreen(
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-                                Text("Date", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.label_date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 Text(state.scheduledDate, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -203,14 +207,14 @@ fun ReminderFormScreen(
                                 }.getOrDefault(state.scheduledTime)
                             }
                             Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-                                Text("Time", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.label_time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 Text(displayTime, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                     
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                        Text("Type:", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.label_type) + ":", style = MaterialTheme.typography.bodyMedium)
                         FilterChip(
                             selected = state.type == ReminderType.ONE_SHOT,
                             onClick = { vm.updateType(ReminderType.ONE_SHOT) },
@@ -220,7 +224,7 @@ fun ReminderFormScreen(
                         FilterChip(
                             selected = state.type == ReminderType.RECURRING,
                             onClick = { vm.updateType(ReminderType.RECURRING) },
-                            label = { Text("Recurring") },
+                            label = { Text("Routine") },
                             shape = MaterialTheme.shapes.small
                         )
                     }
@@ -230,14 +234,14 @@ fun ReminderFormScreen(
             // RECURRENCE SECTION (Dynamic)
             if (state.type == ReminderType.RECURRING) {
                 item {
-                    FormSection(title = "Routine Configuration") {
+                    FormSection(title = stringResource(R.string.label_routine)) {
                         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Repeat every", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Text(stringResource(R.string.label_repeat_every), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
@@ -284,18 +288,18 @@ fun ReminderFormScreen(
 
             // EXTRA OPTIONS
             item {
-                FormSection(title = "Details") {
+                FormSection(title = stringResource(R.string.label_details)) {
                     OutlinedTextField(
                         value = state.category,
                         onValueChange = vm::updateCategory,
-                        label = { Text("Category") },
+                        label = { Text(stringResource(R.string.label_category)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
                         trailingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, null) }
                     )
                     
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Priority", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.label_priority), style = MaterialTheme.typography.bodyLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                             FilterChip(
                                 selected = state.priority == ReminderPriority.NORMAL,
@@ -317,10 +321,10 @@ fun ReminderFormScreen(
 
             // REFINED PREVIEW SECTION (Forecast)
             item {
-                FormSection(title = "Forecast Preview") {
+                FormSection(title = stringResource(R.string.label_preview)) {
                     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text("Cadence Strategy", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.label_strategy), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = CircleShape) {
                                 Text(
                                     text = state.selectedCadenceLabel.ifBlank { "Normal" }.uppercase(),
@@ -368,7 +372,10 @@ fun ReminderFormScreen(
                     if (state.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
                     } else {
-                        Text(if (state.isEditMode) "Update Reminder" else "Create Reminder", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = if (state.isEditMode) stringResource(R.string.action_save_changes) else stringResource(R.string.action_create),
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
                 }
             }
@@ -391,7 +398,7 @@ private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
         }
         Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
         Column {
@@ -405,7 +412,7 @@ private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
         Text(
-            text = title.uppercase(),
+            text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,

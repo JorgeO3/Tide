@@ -21,7 +21,7 @@ import com.example.tide.data.entity.converters.*
         CadencePresetEntity::class,
         TemplateEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(
@@ -75,6 +75,17 @@ abstract class TideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Recreate alarm_map without the redundant `id` column,
+                // using `instanceId` directly as the primary key.
+                db.execSQL("CREATE TABLE IF NOT EXISTS `alarm_map_new` (`instanceId` TEXT NOT NULL, `requestCode` INTEGER NOT NULL, `pendingIntentKey` TEXT NOT NULL, `scheduledAt` INTEGER NOT NULL, PRIMARY KEY(`instanceId`), FOREIGN KEY(`instanceId`) REFERENCES `scheduled_instances`(`instanceId`) ON DELETE CASCADE)")
+                db.execSQL("INSERT INTO `alarm_map_new` (instanceId, requestCode, pendingIntentKey, scheduledAt) SELECT instanceId, requestCode, pendingIntentKey, scheduledAt FROM `alarm_map`")
+                db.execSQL("DROP TABLE `alarm_map`")
+                db.execSQL("ALTER TABLE `alarm_map_new` RENAME TO `alarm_map`")
+            }
+        }
+
         @Volatile
         private var INSTANCE: TideDatabase? = null
 
@@ -85,7 +96,7 @@ abstract class TideDatabase : RoomDatabase() {
                     TideDatabase::class.java,
                     "tide.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build().also { INSTANCE = it }
             }
         }

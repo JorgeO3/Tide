@@ -56,7 +56,6 @@ class TideScheduler(private val context: Context) {
         }
 
         return AlarmMapEntity(
-            id = instance.instanceId,
             instanceId = instance.instanceId,
             requestCode = requestCode,
             pendingIntentKey = pendingIntentKey,

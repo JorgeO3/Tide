@@ -14,12 +14,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.navigation.TideRoutes
@@ -70,7 +72,7 @@ fun HomeScreen(
                 val focusItems = state.nextUp.take(3)
                 item {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        SectionHeader(text = "Focus", showViewAll = false)
+                        SectionHeader(text = stringResource(R.string.action_next_up), showViewAll = false)
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.screenPadding),
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
@@ -97,7 +99,7 @@ fun HomeScreen(
             if (upNextItems.isNotEmpty()) {
                 item {
                     SectionHeader(
-                        text = "Up Next",
+                        text = stringResource(R.string.label_schedule),
                         showViewAll = true,
                         onViewAllClick = { navController.navigate(TideRoutes.REMINDERS) }
                     )
@@ -210,7 +212,7 @@ private fun ReliabilityBanner(message: String, onAction: () -> Unit) {
                 modifier = Modifier.heightIn(min = 32.dp)
             ) {
                 Text(
-                    "FIX",
+                    stringResource(R.string.action_fix).uppercase(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.error
@@ -246,7 +248,7 @@ private fun SectionHeader(
         )
         if (showViewAll) {
             Text(
-                text = "VIEW ALL",
+                text = stringResource(R.string.action_view_all).uppercase(),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
@@ -320,7 +322,7 @@ private fun FocusCard(
                     maxLines = 1
                 )
                 Text(
-                    text = "Requires attention soon",
+                    text = stringResource(R.string.placeholder_requires_attention),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -342,7 +344,7 @@ private fun FocusCard(
                 ) {
                     Icon(Icons.Rounded.Done, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(MaterialTheme.spacing.small))
-                    Text("Done")
+                    Text(stringResource(R.string.action_done))
                 }
                 
                 IconButton(
@@ -465,12 +467,12 @@ private fun EmptyState() {
             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
         )
         Text(
-            "Nothing for now",
+            stringResource(R.string.empty_overview),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            "Take a break or plan something new.",
+            stringResource(R.string.empty_overview_desc),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center

@@ -18,6 +18,7 @@ enum class EventType {
     SCHEDULE_SET,
     ALARM_FIRED,
     NOTIF_POSTED,
+    OPENED,
     DONE,
     SNOOZE,
     CANCELED,

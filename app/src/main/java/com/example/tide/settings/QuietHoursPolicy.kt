@@ -15,19 +15,21 @@ object QuietHoursPolicy {
         }
     }
 
+    /**
+     * Returns the next instant at which quiet hours end, evaluated against [candidate].
+     * Use this when you already know [candidate] falls within quiet hours and need to
+     * reschedule to the end of the quiet window. Passing [candidate] (rather than `now`)
+     * avoids a TOCTOU race where `now` is not in quiet hours but the candidate is.
+     */
     fun nextEndTime(
-        now: java.time.Instant,
+        candidate: java.time.Instant,
         zoneId: java.time.ZoneId,
         start: LocalTime,
         end: LocalTime
     ): java.time.Instant {
-        val zonedNow = now.atZone(zoneId)
-        val todayEnd = zonedNow.toLocalDate().atTime(end).atZone(zoneId)
-        return if (isWithinQuietHours(zonedNow.toLocalTime(), start, end)) {
-            if (todayEnd.isAfter(zonedNow)) todayEnd.toInstant()
-            else todayEnd.plusDays(1).toInstant()
-        } else {
-            zonedNow.toInstant()
-        }
+        val zonedCandidate = candidate.atZone(zoneId)
+        val candidateEnd = zonedCandidate.toLocalDate().atTime(end).atZone(zoneId)
+        return if (candidateEnd.isAfter(zonedCandidate)) candidateEnd.toInstant()
+        else candidateEnd.plusDays(1).toInstant()
     }
 }

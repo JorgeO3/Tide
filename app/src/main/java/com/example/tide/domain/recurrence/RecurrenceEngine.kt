@@ -87,7 +87,9 @@ class RecurrenceEngine {
         rule.advancedType?.let { advancedType ->
             return when (advancedType) {
                 AdvancedRecurrenceType.WEEKDAYS_ONLY -> {
-                    var candidate = currentDate.plusDays(rule.interval.toLong().coerceAtLeast(1))
+                    // Always advance exactly one business day ("every weekday").
+                    // The interval field is intentionally ignored for this advanced type.
+                    var candidate = currentDate.plusDays(1)
                     while (candidate.dayOfWeek == java.time.DayOfWeek.SATURDAY ||
                         candidate.dayOfWeek == java.time.DayOfWeek.SUNDAY
                     ) {
@@ -127,12 +129,11 @@ class RecurrenceEngine {
             RecurrenceUnit.DAILY -> currentDate.plusDays(rule.interval.toLong())
             RecurrenceUnit.WEEKLY -> {
                 val weeksToAdd = rule.interval
-                val daysToAdd = rule.byDay?.firstOrNull()?.let { dayOfWeek ->
-                    val currentDay = currentDate.dayOfWeek
-                    val targetDay = mapDayOfWeek(dayOfWeek)
-                    (targetDay.value - currentDay.value + 7) % 7
-                } ?: 0
-                currentDate.plusWeeks(weeksToAdd.toLong()).plusDays(daysToAdd.toLong())
+                val base = currentDate.plusWeeks(weeksToAdd.toLong())
+                rule.byDay?.firstOrNull()?.let { dayOfWeek ->
+                    // Snap to the target weekday within the advanced week to avoid drift.
+                    base.with(TemporalAdjusters.nextOrSame(mapDayOfWeek(dayOfWeek)))
+                } ?: base
             }
             RecurrenceUnit.MONTHLY -> {
                 if (rule.dayOfMonth != null) {
