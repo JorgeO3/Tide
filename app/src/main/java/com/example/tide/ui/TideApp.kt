@@ -1,8 +1,6 @@
 package com.example.tide.ui
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -24,6 +22,9 @@ import com.example.tide.ui.navigation.ExpressiveDockFab
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.navigation.dockDestinations
 import com.example.tide.ui.screens.*
+import androidx.compose.animation.core.CubicBezierEasing
+
+private val EmphasizedEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 
 @Composable
 fun TideApp(
@@ -64,40 +65,48 @@ fun TideApp(
                         .fillMaxSize()
                         .consumeWindowInsets(padding),
                     enterTransition = {
-                        scaleIn(
-                            initialScale = 0.92f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) + fadeIn(animationSpec = tween(220, delayMillis = 90))
+                        slideInHorizontally(
+                            initialOffsetX = { it / 8 },
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        ) + fadeIn(
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        ) + scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        )
                     },
                     exitTransition = {
-                        scaleOut(
-                            targetScale = 1.08f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) + fadeOut(animationSpec = tween(220))
+                        slideOutHorizontally(
+                            targetOffsetX = { -it / 8 },
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        ) + fadeOut(
+                            animationSpec = tween(200, easing = EmphasizedEasing)
+                        ) + scaleOut(
+                            targetScale = 0.96f,
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        )
                     },
                     popEnterTransition = {
-                        scaleIn(
-                            initialScale = 1.08f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) + fadeIn(animationSpec = tween(220, delayMillis = 90))
+                        slideInHorizontally(
+                            initialOffsetX = { -it / 8 },
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        ) + fadeIn(
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        ) + scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        )
                     },
                     popExitTransition = {
-                        scaleOut(
-                            targetScale = 0.92f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        ) + fadeOut(animationSpec = tween(220))
+                        slideOutHorizontally(
+                            targetOffsetX = { it / 8 },
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        ) + fadeOut(
+                            animationSpec = tween(200, easing = EmphasizedEasing)
+                        ) + scaleOut(
+                            targetScale = 0.96f,
+                            animationSpec = tween(400, easing = EmphasizedEasing)
+                        )
                     }
                 ) {
                     composable(TideRoutes.HOME) { HomeScreen(navController) }
@@ -152,14 +161,13 @@ fun TideApp(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .wrapContentHeight(),
+                        .fillMaxWidth(),
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    // 1. Draw the Navigation Dock first (Bottom layer)
+                    // Layer 0: The Dock
                     BottomTabsNavigator(navController = navController)
 
-                    // 2. Draw the FAB last (Top layer)
+                    // Layer 1: The FAB (aligned using its internal offset logic)
                     ExpressiveDockFab { action ->
                         when (action) {
                             "TASK" -> navController.navigate(TideRoutes.reminderForm(initialType = "ONE_SHOT"))
