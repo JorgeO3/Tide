@@ -9,8 +9,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -33,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.tide.ui.theme.extendedColorScheme
+import com.example.tide.ui.theme.spacing
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -65,26 +71,6 @@ internal object TideDockTokens {
 
     val navIconSize = 24.dp
     val navSelectedIconTranslateY = (-2).dp
-}
-
-/**
- * Creates a Superellipse (Squircle) shape for a more organic look.
- */
-fun SuperellipseShape(cornerRadius: Float = 0.5f): GenericShape = GenericShape { size, _ ->
-    val width = size.width
-    val height = size.height
-    val r = cornerRadius.coerceIn(0f, 1f) * (max(width, height) / 2f)
-    
-    // Simple approximation of a superellipse/squircle
-    moveTo(r, 0f)
-    lineTo(width - r, 0f)
-    cubicTo(width - r / 2f, 0f, width, r / 2f, width, r)
-    lineTo(width, height - r)
-    cubicTo(width, height - r / 2f, width - r / 2f, height, width - r, height)
-    lineTo(r, height)
-    cubicTo(r / 2f, height, 0f, height - r / 2f, 0f, height - r)
-    lineTo(0f, r)
-    cubicTo(0f, r / 2f, r / 2f, 0f, r, 0f)
 }
 
 @Composable
@@ -166,7 +152,6 @@ fun ExpressiveDockBottomBar(navController: NavController) {
 
                     coroutineScope {
                         launch {
-                            // Elastic width animation (Squash and Stretch)
                             indicatorWidthPx.animateTo(
                                 targetValue = stretchWidthPx,
                                 animationSpec = tween(
@@ -183,7 +168,6 @@ fun ExpressiveDockBottomBar(navController: NavController) {
                             )
                         }
                         launch {
-                            // Sliding animation with overshoot
                             indicatorLeftPx.animateTo(
                                 targetValue = overshootLeft,
                                 animationSpec = tween(
@@ -255,7 +239,7 @@ private fun DockBarSurface(content: @Composable () -> Unit) {
                 shape = RoundedCornerShape(TideDockTokens.barCornerRadius)
                 clip = true
             },
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.extendedColorScheme.surfaceContainerHigh,
         tonalElevation = TideDockTokens.barTonalElevation,
         shadowElevation = TideDockTokens.barShadowElevation,
         border = BorderStroke(
@@ -324,12 +308,6 @@ private fun DockNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        val animatedWeight by animateFloatAsState(
-            targetValue = if (isSelected) 1f else 0.8f,
-            animationSpec = spring(stiffness = Spring.StiffnessLow),
-            label = "weight"
-        )
-        
         val animatedScale by animateFloatAsState(
             targetValue = if (isSelected) 1.15f else 1.0f,
             animationSpec = spring(
@@ -366,7 +344,7 @@ private fun DockNavItem(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             modifier = Modifier.alpha(if (isSelected) 1f else 0.6f),
             color = if (isSelected) {
                 MaterialTheme.colorScheme.onSurface
@@ -404,10 +382,10 @@ private fun dockItemCenterPx(
 
 private fun dockIconFor(route: String, isSelected: Boolean): ImageVector {
     return when (route) {
-        TideRoutes.HOME -> if (isSelected) Icons.Filled.Home else Icons.Outlined.Home
-        TideRoutes.REMINDERS -> if (isSelected) Icons.Filled.TaskAlt else Icons.Outlined.TaskAlt
-        TideRoutes.TEMPLATES -> if (isSelected) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome
-        TideRoutes.SETTINGS -> if (isSelected) Icons.Filled.Settings else Icons.Outlined.Settings
-        else -> if (isSelected) Icons.Filled.Home else Icons.Outlined.Home
+        TideRoutes.HOME -> if (isSelected) Icons.Rounded.Home else Icons.Outlined.Home
+        TideRoutes.REMINDERS -> if (isSelected) Icons.Rounded.Notifications else Icons.Outlined.Notifications
+        TideRoutes.TEMPLATES -> if (isSelected) Icons.Rounded.Layers else Icons.Outlined.Layers
+        TideRoutes.SETTINGS -> if (isSelected) Icons.Rounded.Settings else Icons.Outlined.Settings
+        else -> if (isSelected) Icons.Rounded.Home else Icons.Outlined.Home
     }
 }

@@ -6,19 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -36,6 +26,7 @@ import com.example.tide.R
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.RecurringReminderItem
 import com.example.tide.ui.viewmodel.RecurringViewModel
+import com.example.tide.ui.theme.spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +47,8 @@ fun RecurringScreen(
                 title = { Text(stringResource(R.string.recurring_title)) }
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -64,14 +56,24 @@ fun RecurringScreen(
                 .padding(padding)
         ) {
             if (state.sections.isEmpty()) {
-                item { Text("No recurring reminders yet", modifier = Modifier.padding(horizontal = 16.dp)) }
+                item { 
+                    Text(
+                        "No recurring reminders yet", 
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.screenPadding),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ) 
+                }
             }
 
             state.sections.forEach { section ->
                 item(contentType = "recurring_section_header") {
                     Text(
-                        text = section.category,
-                        modifier = Modifier.padding(16.dp)
+                        text = section.category.uppercase(),
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.screenPadding, vertical = MaterialTheme.spacing.large),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -94,7 +96,7 @@ fun RecurringScreen(
                             vm.deleteReminder(reminder.id, reminder.title)
                         }
                     )
-                    HorizontalDivider()
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = MaterialTheme.spacing.screenPadding))
                 }
             }
         }
@@ -111,21 +113,40 @@ private fun RecurringReminderRow(
 
     ListItem(
         overlineContent = {
-            Text(reminder.cadenceBadge)
+            Text(
+                reminder.cadenceBadge,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.secondary
+            )
         },
-        headlineContent = { Text(reminder.title) },
+        headlineContent = { 
+            Text(
+                reminder.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            ) 
+        },
         supportingContent = {
             androidx.compose.foundation.layout.Column {
-                Text(reminder.nextOccurrenceText)
+                Text(
+                    reminder.nextOccurrenceText,
+                    style = MaterialTheme.typography.bodySmall
+                )
                 reminder.notes?.takeIf { it.isNotBlank() }?.let { note ->
-                    Text(note)
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                 }
             }
         },
         trailingContent = {
             Box(contentAlignment = Alignment.Center) {
                 IconButton(onClick = { expanded = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Options")
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Options")
                 }
                 if (expanded) {
                     DropdownMenu(

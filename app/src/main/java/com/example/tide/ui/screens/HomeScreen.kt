@@ -7,9 +7,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +20,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.ui.theme.extendedColorScheme
+import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.HomeViewModel
 import com.example.tide.ui.viewmodel.HomeNextUpItem
@@ -71,10 +72,14 @@ fun HomeScreen(
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
                         SectionHeader(text = "Focus", showViewAll = false)
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.screenPadding),
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
                         ) {
-                            items(focusItems) { item ->
+                            items(
+                                items = focusItems,
+                                key = { it.instanceId },
+                                contentType = { "focus" }
+                            ) { item ->
                                 FocusCard(
                                     item = item,
                                     onDone = { vm.markDone(item.instanceId, item.reminderId, item.title) },
@@ -98,7 +103,11 @@ fun HomeScreen(
                     )
                 }
 
-                items(upNextItems) { item ->
+                items(
+                    items = upNextItems,
+                    key = { it.instanceId },
+                    contentType = { "next_up" }
+                ) { item ->
                     NextUpCard(
                         item = item,
                         onClick = { navController.navigate(TideRoutes.reminderDetail(item.reminderId)) }
@@ -115,10 +124,12 @@ fun HomeScreen(
 
 @Composable
 private fun HomeTopBar() {
-    val greeting = when (LocalTime.now().hour) {
-        in 5..11 -> "Good Morning"
-        in 12..17 -> "Good Afternoon"
-        else -> "Good Evening"
+    val greeting = remember {
+        when (LocalTime.now().hour) {
+            in 5..11 -> "Good Morning"
+            in 12..17 -> "Good Afternoon"
+            else -> "Good Evening"
+        }
     }
     val dateStr = remember {
         java.time.LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
@@ -128,7 +139,12 @@ private fun HomeTopBar() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp), // Fixed syntax
+            .padding(
+                start = MaterialTheme.spacing.screenPadding,
+                end = MaterialTheme.spacing.screenPadding,
+                top = MaterialTheme.spacing.large,
+                bottom = MaterialTheme.spacing.small
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -136,12 +152,12 @@ private fun HomeTopBar() {
             Text(
                 text = greeting,
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold, // Standardized
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = dateStr,
-                style = MaterialTheme.typography.labelLarge, // Standardized
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 letterSpacing = 0.5.sp
             )
@@ -167,24 +183,24 @@ private fun ReliabilityBanner(message: String, onAction: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp), // Reduced vertical margin
+            .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.extraSmall),
         color = MaterialTheme.colorScheme.errorContainer,
-        shape = RoundedCornerShape(12.dp)
+        shape = MaterialTheme.shapes.medium
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), // Reduced inner padding
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
-                Icons.Default.Error,
+                Icons.Rounded.ReportProblem,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(18.dp) // Slightly smaller icon
+                modifier = Modifier.size(18.dp)
             )
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium, // Better readability
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f)
             )
@@ -195,7 +211,7 @@ private fun ReliabilityBanner(message: String, onAction: () -> Unit) {
             ) {
                 Text(
                     "FIX",
-                    style = MaterialTheme.typography.labelLarge, // Clearer action
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -213,7 +229,12 @@ private fun SectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
+            .padding(
+                start = MaterialTheme.spacing.screenPadding,
+                end = MaterialTheme.spacing.screenPadding,
+                top = MaterialTheme.spacing.small,
+                bottom = MaterialTheme.spacing.small
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -244,15 +265,15 @@ private fun FocusCard(
 ) {
     Surface(
         modifier = Modifier
-            .width(300.dp)
+            .width(280.dp)
             .clickable { onClick() },
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.extendedColorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.large,
         tonalElevation = 2.dp
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(MaterialTheme.spacing.large),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -261,11 +282,11 @@ private fun FocusCard(
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = MaterialTheme.shapes.extraSmall
                 ) {
                     Text(
                         text = item.category.uppercase(),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.tiny),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -277,11 +298,11 @@ private fun FocusCard(
                     shape = CircleShape
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
                     ) {
-                        Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(12.dp))
+                        Icon(Icons.Rounded.Schedule, null, modifier = Modifier.size(12.dp))
                         Text(
                             text = item.dueText,
                             style = MaterialTheme.typography.labelSmall,
@@ -291,11 +312,11 @@ private fun FocusCard(
                 }
             }
 
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
                 Text(
@@ -307,20 +328,20 @@ private fun FocusCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
             ) {
                 Button(
                     onClick = onDone,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ),
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Rounded.Done, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(MaterialTheme.spacing.small))
                     Text("Done")
                 }
                 
@@ -329,12 +350,12 @@ private fun FocusCard(
                     modifier = Modifier
                         .size(44.dp)
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(12.dp)
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f),
+                            MaterialTheme.shapes.small
                         )
                 ) {
                     Icon(
-                        Icons.Default.Snooze,
+                        Icons.Rounded.Snooze,
                         null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -352,22 +373,22 @@ private fun NextUpCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.extraSmall)
             .clickable { onClick() },
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(16.dp)
+        color = MaterialTheme.extendedColorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(MaterialTheme.spacing.large),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
         ) {
             Column(
                 modifier = Modifier
                     .size(48.dp)
                     .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                        RoundedCornerShape(12.dp)
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                        MaterialTheme.shapes.medium
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -376,7 +397,7 @@ private fun NextUpCard(
                     text = item.month,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = item.day,
@@ -386,23 +407,26 @@ private fun NextUpCard(
                 )
             }
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
+            ) {
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(6.dp)
+                        shape = MaterialTheme.shapes.extraSmall
                     ) {
                         Text(
                             text = item.category.uppercase(),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.tiny),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -417,9 +441,9 @@ private fun NextUpCard(
             }
 
             Icon(
-                Icons.Default.ChevronRight,
+                Icons.Rounded.ChevronRight,
                 null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
         }
     }
@@ -430,12 +454,12 @@ private fun EmptyState() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(MaterialTheme.spacing.huge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
     ) {
         Icon(
-            Icons.Default.DoneAll,
+            Icons.Rounded.DoneAll,
             null,
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)

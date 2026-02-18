@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Cached
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.example.tide.ui.theme.extendedColorScheme
 
 @Composable
 fun ExpressiveDockFab(
@@ -72,7 +70,7 @@ fun ExpressiveDockFab(
         ) {
             FabOption(
                 visible = isExpanded,
-                icon = Icons.Default.AutoAwesome,
+                icon = Icons.Rounded.Layers,
                 label = "New Blueprint",
                 color = MaterialTheme.colorScheme.tertiary,
                 delay = 120,
@@ -83,7 +81,7 @@ fun ExpressiveDockFab(
             )
             FabOption(
                 visible = isExpanded,
-                icon = Icons.Default.Cached,
+                icon = Icons.Rounded.Repeat,
                 label = "New Routine",
                 color = MaterialTheme.colorScheme.secondary,
                 delay = 60,
@@ -94,7 +92,7 @@ fun ExpressiveDockFab(
             )
             FabOption(
                 visible = isExpanded,
-                icon = Icons.Default.Assignment,
+                icon = Icons.Rounded.AddTask,
                 label = "New Task",
                 color = MaterialTheme.colorScheme.primary,
                 delay = 0,
@@ -113,7 +111,7 @@ fun ExpressiveDockFab(
                 .scale(fabScale)
                 .graphicsLayer {
                     shadowElevation = if (isExpanded) 4f else 12f
-                    shape = SuperellipseShape(0.6f)
+                    shape = RoundedCornerShape(TideDockTokens.fabCornerRadius) // Standardized to tokens
                     clip = true
                 }
                 .background(
@@ -170,7 +168,7 @@ private fun FabOption(
                     shape = RoundedCornerShape(20.dp)
                     clip = true
                 }
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(MaterialTheme.extendedColorScheme.surfaceContainerHigh)
                 .clickable { onClick() }
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {

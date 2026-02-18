@@ -9,21 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +29,7 @@ import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.OneShotFilter
 import com.example.tide.ui.viewmodel.OneShotReminderItem
 import com.example.tide.ui.viewmodel.OneShotViewModel
+import com.example.tide.ui.theme.spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +50,8 @@ fun OneShotScreen(
                 title = { Text(stringResource(R.string.one_shot_title)) }
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -76,33 +65,27 @@ fun OneShotScreen(
                     onValueChange = vm::updateSearchQuery,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 12.dp),
+                        .padding(horizontal = MaterialTheme.spacing.screenPadding)
+                        .padding(top = MaterialTheme.spacing.medium),
                     label = { Text("Search one-shot reminders") },
-                    singleLine = true
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium
                 )
             }
 
             item {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.screenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
                 ) {
-                    FilterChip(
-                        selected = state.selectedFilter == OneShotFilter.UPCOMING,
-                        onClick = { vm.setFilter(OneShotFilter.UPCOMING) },
-                        label = { Text("Upcoming") }
-                    )
-                    FilterChip(
-                        selected = state.selectedFilter == OneShotFilter.COMPLETED,
-                        onClick = { vm.setFilter(OneShotFilter.COMPLETED) },
-                        label = { Text("Completed") }
-                    )
-                    FilterChip(
-                        selected = state.selectedFilter == OneShotFilter.MISSED,
-                        onClick = { vm.setFilter(OneShotFilter.MISSED) },
-                        label = { Text("Missed") }
-                    )
+                    OneShotFilter.entries.forEach { filter ->
+                        FilterChip(
+                            selected = state.selectedFilter == filter,
+                            onClick = { vm.setFilter(filter) },
+                            label = { Text(filter.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                            shape = MaterialTheme.shapes.small
+                        )
+                    }
                 }
             }
 
@@ -110,7 +93,9 @@ fun OneShotScreen(
                 item {
                     Text(
                         "No one-shot reminders for this filter",
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.screenPadding),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -161,7 +146,7 @@ private fun OneShotReminderRow(
         trailingContent = {
             Box(contentAlignment = Alignment.Center) {
                 IconButton(onClick = { expanded = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Options")
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Options")
                 }
                 if (expanded) {
                     DropdownMenu(

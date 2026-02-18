@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.tide.data.entity.ReminderType
+import com.example.tide.ui.theme.extendedColorScheme
+import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.viewmodel.TemplateFormEvent
 import com.example.tide.ui.viewmodel.TemplateFormViewModel
 import java.util.Locale
@@ -73,8 +75,8 @@ fun TemplateFormScreen(
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null
                 ) { focusManager.clearFocus() },
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(MaterialTheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionSpacing)
         ) {
             // GENERAL INFORMATION
             item {
@@ -85,7 +87,7 @@ fun TemplateFormScreen(
                         label = { Text("How should we call this blueprint?") },
                         placeholder = { Text("e.g. Daily Medication") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     )
                 }
             }
@@ -98,7 +100,7 @@ fun TemplateFormScreen(
                         onValueChange = vm::updateTitle,
                         label = { Text("Default reminder title") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     )
                     OutlinedTextField(
                         value = state.notes,
@@ -106,7 +108,7 @@ fun TemplateFormScreen(
                         label = { Text("Default notes (optional)") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     )
                 }
             }
@@ -116,16 +118,18 @@ fun TemplateFormScreen(
                 FormSection(title = "Categorization") {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Default Type", style = MaterialTheme.typography.bodyLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                             FilterChip(
                                 selected = state.type == ReminderType.ONE_SHOT,
                                 onClick = { vm.updateType(ReminderType.ONE_SHOT) },
-                                label = { Text("One-shot") }
+                                label = { Text("One-shot") },
+                                shape = MaterialTheme.shapes.small
                             )
                             FilterChip(
                                 selected = state.type == ReminderType.RECURRING,
                                 onClick = { vm.updateType(ReminderType.RECURRING) },
-                                label = { Text("Routine") }
+                                label = { Text("Routine") },
+                                shape = MaterialTheme.shapes.small
                             )
                         }
                     }
@@ -135,8 +139,8 @@ fun TemplateFormScreen(
                         onValueChange = vm::updateCategory,
                         label = { Text("Category") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        trailingIcon = { Icon(Icons.AutoMirrored.Filled.Label, null) }
+                        shape = MaterialTheme.shapes.medium,
+                        trailingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, null) }
                     )
                 }
             }
@@ -146,7 +150,7 @@ fun TemplateFormScreen(
                 Button(
                     onClick = vm::save,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
                     enabled = !state.isSaving
                 ) {
                     if (state.isSaving) {
@@ -166,13 +170,18 @@ private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)
+            .padding(
+                start = 12.dp,
+                end = MaterialTheme.spacing.screenPadding,
+                top = MaterialTheme.spacing.large,
+                bottom = MaterialTheme.spacing.small
+            )
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
             Column {
                 Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                 Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -183,14 +192,24 @@ private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
 
 @Composable
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)
+        )
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.extendedColorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+            Column(
+                modifier = Modifier.padding(MaterialTheme.spacing.large),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
+                content = content
+            )
         }
     }
 }

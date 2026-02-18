@@ -4,10 +4,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,11 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.tide.settings.export.ConflictPolicy
+import com.example.tide.ui.theme.extendedColorScheme
+import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.viewmodel.ExportImportViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,18 +62,18 @@ fun ExportImportScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            contentPadding = PaddingValues(MaterialTheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionSpacing)
         ) {
             // SECURITY NOTICE
             item {
                 Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.1f),
+                    shape = MaterialTheme.shapes.large,
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f))
                 ) {
-                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.tertiary)
+                    Row(modifier = Modifier.padding(MaterialTheme.spacing.large), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
+                        Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.tertiary)
                         Text(
                             "Your backups are encrypted. You will need your master key to restore them on another device.",
                             style = MaterialTheme.typography.bodySmall,
@@ -88,7 +88,7 @@ fun ExportImportScreen(
                 SettingsActionSection(
                     title = "Backup",
                     description = "Save your reminders and settings to a secure file.",
-                    icon = Icons.Default.CloudUpload,
+                    icon = Icons.Rounded.CloudUpload,
                     buttonText = "Export Data",
                     onClick = { exportLauncher.launch("tide_backup_${System.currentTimeMillis()}.tide") }
                 )
@@ -99,7 +99,7 @@ fun ExportImportScreen(
                 SettingsActionSection(
                     title = "Restore",
                     description = "Restore your reminders from a previously exported file.",
-                    icon = Icons.Default.CloudDownload,
+                    icon = Icons.Rounded.CloudDownload,
                     buttonText = "Import Data",
                     onClick = { importLauncher.launch(arrayOf("application/octet-stream", "*/*")) }
                 )
@@ -114,7 +114,7 @@ fun ExportImportScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Include Settings", style = MaterialTheme.typography.titleMedium)
+                            Text("Include Settings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text("Backup your app preferences too", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(
@@ -137,16 +137,16 @@ private fun SettingsActionSection(
     onClick: () -> Unit
 ) {
     FormSection(title = title) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(
                 onClick = onClick,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)
             ) {
                 Icon(icon, null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(MaterialTheme.spacing.medium))
                 Text(buttonText, style = MaterialTheme.typography.titleMedium)
             }
         }
@@ -155,35 +155,49 @@ private fun SettingsActionSection(
 
 @Composable
 private fun SecondaryTopBar(title: String, subtitle: String, onBack: () -> Unit) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)
+            .padding(
+                start = 12.dp,
+                end = MaterialTheme.spacing.screenPadding,
+                top = MaterialTheme.spacing.large,
+                bottom = MaterialTheme.spacing.small
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
-            Spacer(Modifier.width(4.dp))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+        }
+        Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)
+        )
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.extendedColorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+            Column(
+                modifier = Modifier.padding(MaterialTheme.spacing.large),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
+                content = content
+            )
         }
     }
 }

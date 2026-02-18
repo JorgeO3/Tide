@@ -9,11 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.EventNote
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.EventNote
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,12 +27,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.tide.scheduler.TideNotificationManager
+import com.example.tide.ui.theme.extendedColorScheme
+import com.example.tide.ui.theme.spacing
 import com.example.tide.settings.QuietHoursMode
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.SettingsViewModel
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private enum class TimeField {
     QUIET_START,
@@ -68,7 +69,7 @@ fun SettingsScreen(
         val pickerState = rememberTimePickerState(
             initialHour = initialTime.hour,
             initialMinute = initialTime.minute,
-            is24Hour = true
+            is24Hour = state.use24HourFormat
         )
         AlertDialog(
             onDismissRequest = { activeTimeField = null },
@@ -109,7 +110,8 @@ fun SettingsScreen(
                         onValueChange = { text = it.filter { ch -> ch.isDigit() } },
                         label = { Text("Days (7-365)") },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.medium
                     )
                 }
             },
@@ -141,40 +143,63 @@ fun SettingsScreen(
             item {
                 SettingsSection(title = "General") {
                     SettingsItem(
-                        icon = Icons.Default.NightsStay,
-                        title = "Quiet Hours",
-                        subtitle = "${formatTime(state.quietHoursStart)} - ${formatTime(state.quietHoursEnd)}",
-                        onClick = { activeTimeField = TimeField.QUIET_START }
-                    )
-                    
-                    SettingsItem(
-                        icon = Icons.Default.SettingsVoice,
-                        title = "Quiet Mode",
-                        subtitle = if (state.quietHoursMode == QuietHoursMode.SILENT) "Mute notifications" else "Delay until morning"
+                        icon = Icons.Rounded.Schedule,
+                        title = "Time Format",
+                        subtitle = if (state.use24HourFormat) "24-hour clock (13:00)" else "12-hour clock (1:00 PM)"
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                             FilterChip(
-                                selected = state.quietHoursMode == QuietHoursMode.SILENT,
-                                onClick = { vm.updateQuietHoursMode(QuietHoursMode.SILENT) },
-                                label = { Text("Silent") }
+                                selected = state.use24HourFormat,
+                                onClick = { vm.updateTimeFormat(true) },
+                                label = { Text("24h") },
+                                shape = MaterialTheme.shapes.small
                             )
                             FilterChip(
-                                selected = state.quietHoursMode == QuietHoursMode.DELAY,
-                                onClick = { vm.updateQuietHoursMode(QuietHoursMode.DELAY) },
-                                label = { Text("Delay") }
+                                selected = !state.use24HourFormat,
+                                onClick = { vm.updateTimeFormat(false) },
+                                label = { Text("12h") },
+                                shape = MaterialTheme.shapes.small
                             )
                         }
                     }
 
                     SettingsItem(
-                        icon = Icons.Default.Schedule,
+                        icon = Icons.Rounded.Bedtime,
+                        title = "Quiet Hours",
+                        subtitle = "${formatTime(state.quietHoursStart, state.use24HourFormat)} - ${formatTime(state.quietHoursEnd, state.use24HourFormat)}",
+                        onClick = { activeTimeField = TimeField.QUIET_START }
+                    )
+                    
+                    SettingsItem(
+                        icon = Icons.Rounded.NotificationsPaused,
+                        title = "Quiet Mode",
+                        subtitle = if (state.quietHoursMode == QuietHoursMode.SILENT) "Mute notifications" else "Delay until morning"
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            FilterChip(
+                                selected = state.quietHoursMode == QuietHoursMode.SILENT,
+                                onClick = { vm.updateQuietHoursMode(QuietHoursMode.SILENT) },
+                                label = { Text("Silent") },
+                                shape = MaterialTheme.shapes.small
+                            )
+                            FilterChip(
+                                selected = state.quietHoursMode == QuietHoursMode.DELAY,
+                                onClick = { vm.updateQuietHoursMode(QuietHoursMode.DELAY) },
+                                label = { Text("Delay") },
+                                shape = MaterialTheme.shapes.small
+                            )
+                        }
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.Alarm,
                         title = "Default Reminder Time",
-                        subtitle = formatTime(state.defaultTime),
+                        subtitle = formatTime(state.defaultTime, state.use24HourFormat),
                         onClick = { activeTimeField = TimeField.DEFAULT_TIME }
                     )
 
                     SettingsItem(
-                        icon = Icons.Default.DateRange,
+                        icon = Icons.Rounded.Timeline,
                         title = "Rolling Window",
                         subtitle = "${state.rollingWindowDays} days pre-scheduled",
                         onClick = { showRollingWindowDialog = true }
@@ -211,7 +236,7 @@ fun SettingsScreen(
             item {
                 SettingsSection(title = "System & Data") {
                     SettingsActionItem(
-                        icon = Icons.Default.NotificationsActive,
+                        icon = Icons.Rounded.Notifications,
                         title = "App Notification Settings",
                         onClick = {
                             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -222,13 +247,13 @@ fun SettingsScreen(
                     )
                     
                     SettingsActionItem(
-                        icon = Icons.Default.SyncAlt,
+                        icon = Icons.Rounded.Backup,
                         title = "Export / Import Data",
                         onClick = { navController.navigate(TideRoutes.EXPORT_IMPORT) }
                     )
                     
                     SettingsActionItem(
-                        icon = Icons.Default.HealthAndSafety,
+                        icon = Icons.Rounded.HealthAndSafety,
                         title = "Reliability Status",
                         onClick = { navController.navigate(TideRoutes.RELIABILITY_STATUS) }
                     )
@@ -238,13 +263,13 @@ fun SettingsScreen(
             item {
                 SettingsSection(title = "Advanced") {
                     SettingsActionItem(
-                        icon = Icons.Default.Tune,
+                        icon = Icons.Rounded.Tune,
                         title = "Cadence Presets",
                         onClick = { navController.navigate(TideRoutes.CADENCE_PRESETS) }
                     )
 
                     SettingsItem(
-                        icon = Icons.Default.BugReport,
+                        icon = Icons.Rounded.BugReport,
                         title = "Debug Mode",
                         subtitle = "Enable advanced logging and event viewer"
                     ) {
@@ -256,7 +281,7 @@ fun SettingsScreen(
 
                     if (state.debugMode) {
                         SettingsActionItem(
-                            icon = Icons.Default.History,
+                            icon = Icons.Rounded.History,
                             title = "View Event Log",
                             onClick = { navController.navigate(TideRoutes.EVENT_LOG) }
                         )
@@ -273,17 +298,22 @@ private fun SettingsTopBar() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp) // Fixed syntax
+            .padding(
+                start = MaterialTheme.spacing.screenPadding,
+                end = MaterialTheme.spacing.screenPadding,
+                top = MaterialTheme.spacing.large,
+                bottom = MaterialTheme.spacing.small
+            )
     ) {
         Text(
             text = "Settings",
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold, // Standardized
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = "Customize your tide experience",
-            style = MaterialTheme.typography.labelLarge, // Standardized
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             letterSpacing = 0.5.sp
         )
@@ -298,23 +328,23 @@ private fun SettingsSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp)
+            .padding(top = MaterialTheme.spacing.large)
     ) {
         Text(
             text = title.uppercase(),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.screenPadding, vertical = MaterialTheme.spacing.small)
         )
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = RoundedCornerShape(24.dp)
+                .padding(horizontal = MaterialTheme.spacing.large),
+            color = MaterialTheme.extendedColorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.large
         ) {
-            Column(modifier = Modifier.padding(vertical = 8.dp), content = content)
+            Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.small), content = content)
         }
     }
 }
@@ -331,14 +361,14 @@ private fun SettingsItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = onClick != null) { onClick?.invoke() }
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = MaterialTheme.spacing.screenPadding, vertical = MaterialTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -353,7 +383,7 @@ private fun SettingsItem(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.SemiBold
             )
             if (subtitle != null) {
                 Text(
@@ -380,10 +410,10 @@ private fun SettingsActionItem(
         onClick = onClick,
         trailingContent = {
             Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
+                Icons.Rounded.ChevronRight,
                 null,
                 modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
             )
         }
     )
@@ -409,7 +439,8 @@ private fun CadenceSettingsRow(
                     value = text,
                     onValueChange = { text = it },
                     label = { Text("Offsets (e.g. -1d, 0h)") },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium
                 )
             },
             confirmButton = {
@@ -426,14 +457,14 @@ private fun CadenceSettingsRow(
 
     SettingsItem(
         icon = when(title.lowercase()) {
-            "one-shot" -> Icons.Default.FlashOn
-            "monthly" -> Icons.Default.CalendarViewMonth
-            else -> Icons.AutoMirrored.Filled.EventNote
+            "one-shot" -> Icons.Rounded.Bolt
+            "monthly" -> Icons.Rounded.CalendarViewMonth
+            else -> Icons.AutoMirrored.Rounded.EventNote
         },
         title = title,
         subtitle = "Current: ${selected.replaceFirstChar { it.uppercase() }}"
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
             listOf("gentle", "normal", "strict", "custom").forEach { option ->
                 val isSelected = selected.equals(option, ignoreCase = true)
                 Box(
@@ -447,12 +478,12 @@ private fun CadenceSettingsRow(
                             if (option == "custom") showCustomDialog = true
                             onSelect(option) 
                         }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = if (option == "custom") "Edit" else option.take(1).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer 
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -462,6 +493,7 @@ private fun CadenceSettingsRow(
     }
 }
 
-private fun formatTime(value: LocalTime): String {
-    return value.format(DateTimeFormatter.ofPattern("HH:mm"))
+private fun formatTime(value: LocalTime, use24h: Boolean): String {
+    val pattern = if (use24h) "HH:mm" else "h:mm a"
+    return value.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
 }

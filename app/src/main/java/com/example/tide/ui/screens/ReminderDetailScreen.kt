@@ -5,10 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.ui.theme.extendedColorScheme
+import com.example.tide.ui.theme.spacing
 import com.example.tide.data.entity.InstanceStatus
 import com.example.tide.data.entity.ReminderPriority
 import com.example.tide.data.entity.ReminderType
@@ -74,21 +75,21 @@ fun ReminderDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            contentPadding = PaddingValues(MaterialTheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionSpacing)
         ) {
             // HERO CARD: NEXT DUE
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(24.dp)
+                    shape = MaterialTheme.shapes.extraLarge
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                        modifier = Modifier.padding(MaterialTheme.spacing.extraLarge).fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
                     ) {
-                        Icon(Icons.Default.Event, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(32.dp))
                         Text("Next Occurrence", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                         Text(
                             text = reminder.dueAt?.atZone(zoneId)?.format(formatter) ?: "Not scheduled",
@@ -104,15 +105,15 @@ fun ReminderDetailScreen(
             // DETAILS SECTION
             item {
                 DetailSection(title = "About this reminder") {
-                    DetailRow(icon = Icons.Default.Description, label = "Notes", value = reminder.notes ?: "No additional notes")
+                    DetailRow(icon = Icons.Rounded.Notes, label = "Notes", value = reminder.notes ?: "No additional notes")
                     DetailRow(
-                        icon = if (reminder.type == ReminderType.RECURRING) Icons.Default.Repeat else Icons.Default.TaskAlt,
+                        icon = if (reminder.type == ReminderType.RECURRING) Icons.Rounded.Repeat else Icons.Rounded.Notifications,
                         label = "Type",
                         value = if (reminder.type == ReminderType.RECURRING) "Recurring Routine" else "One-shot Task"
                     )
                     state.schedule?.let {
                         DetailRow(
-                            icon = Icons.Default.Update,
+                            icon = Icons.Rounded.Update,
                             label = "Frequency",
                             value = "Every ${it.recurrenceRule.interval} ${it.recurrenceRule.unit.name.lowercase()}"
                         )
@@ -139,25 +140,25 @@ fun ReminderDetailScreen(
 
             // ACTIONS
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                     Button(
                         onClick = { navController.navigate(TideRoutes.reminderForm("edit", reminder.id)) },
                         modifier = Modifier.weight(1f).height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)
                     ) {
-                        Icon(Icons.Default.Edit, null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(MaterialTheme.spacing.small))
                         Text("Edit")
                     }
                     
                     OutlinedButton(
                         onClick = { /* Implement delete or archive */ },
                         modifier = Modifier.height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Icon(Icons.Default.DeleteOutline, null)
+                        Icon(Icons.Rounded.Delete, null)
                     }
                 }
             }
@@ -171,13 +172,18 @@ private fun DetailTopBar(title: String, subtitle: String, onBack: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)
+            .padding(
+                start = 12.dp,
+                end = MaterialTheme.spacing.screenPadding,
+                top = MaterialTheme.spacing.large,
+                bottom = MaterialTheme.spacing.small
+            )
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
             Column {
                 Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -188,21 +194,31 @@ private fun DetailTopBar(title: String, subtitle: String, onBack: () -> Unit) {
 
 @Composable
 private fun DetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)
+        )
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.extendedColorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+            Column(
+                modifier = Modifier.padding(MaterialTheme.spacing.large),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
+                content = content
+            )
         }
     }
 }
 
 @Composable
 private fun DetailRow(icon: ImageVector, label: String, value: String) {
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         Column {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -216,11 +232,11 @@ private fun TimelineItem(time: String, status: InstanceStatus, kind: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
     ) {
         Box(modifier = Modifier.size(8.dp).background(if (status == InstanceStatus.SCHEDULED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape))
         Column(modifier = Modifier.weight(1f)) {
-            Text(time, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+            Text(time, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             Text(kind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Surface(
@@ -229,11 +245,11 @@ private fun TimelineItem(time: String, status: InstanceStatus, kind: String) {
                 InstanceStatus.SCHEDULED -> MaterialTheme.colorScheme.secondaryContainer
                 else -> MaterialTheme.colorScheme.surfaceVariant
             },
-            shape = CircleShape
+            shape = MaterialTheme.shapes.extraSmall
         ) {
             Text(
                 text = status.name,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.tiny),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
             )

@@ -12,12 +12,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +36,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.tide.ui.theme.extendedColorScheme
+import com.example.tide.ui.theme.spacing
 import com.example.tide.data.entity.*
 import com.example.tide.ui.viewmodel.ReminderFormEvent
 import com.example.tide.ui.viewmodel.ReminderFormViewModel
@@ -119,7 +120,11 @@ fun ReminderFormScreen(
             },
             dismissButton = { TextButton(onClick = { showTimePicker = false }) { Text("Cancel") } },
             title = { Text("Select Time") },
-            text = { TimePicker(state = timePickerState) }
+            text = { 
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    TimePicker(state = timePickerState) 
+                }
+            }
         )
     }
 
@@ -127,7 +132,7 @@ fun ReminderFormScreen(
         modifier = Modifier.clickable(
             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
             indication = null
-        ) { focusManager.clearFocus() }, // Clear focus when clicking empty Scaffold area
+        ) { focusManager.clearFocus() },
         topBar = {
             FormTopBar(
                 title = if (state.isEditMode) "Edit Reminder" else "New Reminder",
@@ -145,9 +150,9 @@ fun ReminderFormScreen(
                 .clickable(
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null
-                ) { focusManager.clearFocus() }, // Clear focus when clicking empty list area
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) { focusManager.clearFocus() },
+            contentPadding = PaddingValues(MaterialTheme.spacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionSpacing)
         ) {
             // BASIC INFO SECTION
             item {
@@ -157,7 +162,7 @@ fun ReminderFormScreen(
                         onValueChange = vm::updateTitle,
                         label = { Text("What needs to be done?") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     )
                     OutlinedTextField(
                         value = state.notes,
@@ -165,7 +170,7 @@ fun ReminderFormScreen(
                         label = { Text("Add some notes (optional)") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = MaterialTheme.shapes.medium
                     )
                 }
             }
@@ -173,21 +178,21 @@ fun ReminderFormScreen(
             // SCHEDULE SECTION
             item {
                 FormSection(title = "Schedule") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                         Surface(
                             modifier = Modifier.weight(1f).clickable { showDatePicker = true },
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = RoundedCornerShape(12.dp)
+                            color = MaterialTheme.extendedColorScheme.surfaceContainerHigh,
+                            shape = MaterialTheme.shapes.medium
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
                                 Text("Date", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                Text(state.scheduledDate, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                Text(state.scheduledDate, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         Surface(
                             modifier = Modifier.weight(1f).clickable { showTimePicker = true },
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = RoundedCornerShape(12.dp)
+                            color = MaterialTheme.extendedColorScheme.surfaceContainerHigh,
+                            shape = MaterialTheme.shapes.medium
                         ) {
                             val displayTime = remember(state.scheduledTime, state.use24HourFormat) {
                                 if (state.scheduledTime.isBlank()) "--:--"
@@ -197,24 +202,26 @@ fun ReminderFormScreen(
                                     time.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
                                 }.getOrDefault(state.scheduledTime)
                             }
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
                                 Text("Time", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                Text(displayTime, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                Text(displayTime, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                     
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                         Text("Type:", style = MaterialTheme.typography.bodyMedium)
                         FilterChip(
                             selected = state.type == ReminderType.ONE_SHOT,
                             onClick = { vm.updateType(ReminderType.ONE_SHOT) },
-                            label = { Text("One-shot") }
+                            label = { Text("One-shot") },
+                            shape = MaterialTheme.shapes.small
                         )
                         FilterChip(
                             selected = state.type == ReminderType.RECURRING,
                             onClick = { vm.updateType(ReminderType.RECURRING) },
-                            label = { Text("Recurring") }
+                            label = { Text("Recurring") },
+                            shape = MaterialTheme.shapes.small
                         )
                     }
                 }
@@ -224,25 +231,25 @@ fun ReminderFormScreen(
             if (state.type == ReminderType.RECURRING) {
                 item {
                     FormSection(title = "Routine Configuration") {
-                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Repeat every", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                        .clip(MaterialTheme.shapes.medium)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
                                 ) {
                                     IconButton(
                                         onClick = { 
                                             val current = state.recurrenceInterval.toIntOrNull() ?: 1
                                             if (current > 1) vm.updateRecurrenceInterval((current - 1).toString())
                                         }
-                                    ) { Icon(Icons.Default.Remove, null, modifier = Modifier.size(20.dp)) }
+                                    ) { Icon(Icons.Rounded.Remove, null, modifier = Modifier.size(20.dp)) }
                                     OutlinedTextField(
                                         value = state.recurrenceInterval,
                                         onValueChange = { if (it.all { ch -> ch.isDigit() }) vm.updateRecurrenceInterval(it) },
@@ -257,16 +264,16 @@ fun ReminderFormScreen(
                                             val current = state.recurrenceInterval.toIntOrNull() ?: 1
                                             vm.updateRecurrenceInterval((current + 1).toString())
                                         }
-                                    ) { Icon(Icons.Default.Add, null, modifier = Modifier.size(20.dp)) }
+                                    ) { Icon(Icons.Rounded.Add, null, modifier = Modifier.size(20.dp)) }
                                 }
                             }
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), modifier = Modifier.fillMaxWidth()) {
                                 items(RecurrenceUnit.entries) { unit ->
                                     FilterChip(
                                         selected = state.recurrenceUnit == unit,
                                         onClick = { vm.updateRecurrenceUnit(unit) },
-                                        label = { Text(unit.name.lowercase().capitalize(), modifier = Modifier.padding(horizontal = 4.dp)) },
-                                        shape = RoundedCornerShape(12.dp)
+                                        label = { Text(unit.name.lowercase().replaceFirstChar { it.uppercase() }, modifier = Modifier.padding(horizontal = 4.dp)) },
+                                        shape = MaterialTheme.shapes.medium
                                     )
                                 }
                             }
@@ -283,22 +290,24 @@ fun ReminderFormScreen(
                         onValueChange = vm::updateCategory,
                         label = { Text("Category") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        trailingIcon = { Icon(Icons.AutoMirrored.Filled.Label, null) }
+                        shape = MaterialTheme.shapes.medium,
+                        trailingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, null) }
                     )
                     
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Priority", style = MaterialTheme.typography.bodyLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                             FilterChip(
                                 selected = state.priority == ReminderPriority.NORMAL,
                                 onClick = { vm.updatePriority(ReminderPriority.NORMAL) },
-                                label = { Text("Normal") }
+                                label = { Text("Normal") },
+                                shape = MaterialTheme.shapes.small
                             )
                             FilterChip(
                                 selected = state.priority == ReminderPriority.IMPORTANT,
                                 onClick = { vm.updatePriority(ReminderPriority.IMPORTANT) },
                                 label = { Text("High") },
+                                shape = MaterialTheme.shapes.small,
                                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.errorContainer)
                             )
                         }
@@ -309,13 +318,13 @@ fun ReminderFormScreen(
             // REFINED PREVIEW SECTION (Forecast)
             item {
                 FormSection(title = "Forecast Preview") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             Text("Cadence Strategy", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = CircleShape) {
                                 Text(
                                     text = state.selectedCadenceLabel.ifBlank { "Normal" }.uppercase(),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -324,9 +333,9 @@ fun ReminderFormScreen(
                         }
 
                         if (state.nextOccurrencesPreview.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                                 state.nextOccurrencesPreview.take(3).forEachIndexed { index, date ->
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                                         Box(
                                             modifier = Modifier.size(8.dp).background(if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
                                         )
@@ -353,7 +362,7 @@ fun ReminderFormScreen(
                 Button(
                     onClick = vm::save,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
                     enabled = !state.isSaving
                 ) {
                     if (state.isSaving) {
@@ -369,37 +378,49 @@ fun ReminderFormScreen(
 
 @Composable
 private fun FormTopBar(title: String, subtitle: String, onBack: () -> Unit) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 8.dp)
+            .padding(
+                start = 12.dp,
+                end = MaterialTheme.spacing.screenPadding,
+                top = MaterialTheme.spacing.large,
+                bottom = MaterialTheme.spacing.small
+            ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
-            Spacer(Modifier.width(4.dp))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+        }
+        Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(text = subtitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)
+        )
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.extendedColorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+            Column(
+                modifier = Modifier.padding(MaterialTheme.spacing.large),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
+                content = content
+            )
         }
     }
 }
-
-private fun String.capitalize() = this.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
