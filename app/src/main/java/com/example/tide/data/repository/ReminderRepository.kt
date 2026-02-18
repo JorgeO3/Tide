@@ -36,6 +36,7 @@ class ReminderRepository(
     fun allSchedules(): Flow<List<ScheduleEntity>> = database.scheduleDao().getAll()
     fun builtInTemplates(): Flow<List<TemplateEntity>> = database.templateDao().getBuiltInTemplates()
     fun customTemplates(): Flow<List<TemplateEntity>> = database.templateDao().getCustomTemplates()
+    fun template(id: String): Flow<TemplateEntity?> = database.templateDao().getById(id)
     fun reminder(reminderId: String): Flow<ReminderEntity?> = database.reminderDao().getById(reminderId)
     fun schedule(reminderId: String): Flow<ScheduleEntity?> = database.scheduleDao().getByReminderId(reminderId)
     fun cadencePresets(): Flow<List<CadencePresetEntity>> = database.cadencePresetDao().getAll()

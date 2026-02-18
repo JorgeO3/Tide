@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,9 +44,34 @@ fun RemindersScreen(
     
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by remember { mutableStateOf(RemindersTab.TASKS) }
+    
+    var reminderToDelete by remember { mutableStateOf<Pair<String, String>?>(null) } // ID to Title
 
     LaunchedEffect(oneShotVm) {
         oneShotVm.messages.collect { snackbarHostState.showSnackbar(it) }
+    }
+
+    if (reminderToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { reminderToDelete = null },
+            title = { Text("Delete Reminder?") },
+            text = { Text("Are you sure you want to delete '${reminderToDelete?.second}'? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        reminderToDelete?.let { 
+                            if (selectedTab == RemindersTab.TASKS) oneShotVm.deleteReminder(it.first, it.second)
+                            else recurringVm.deleteReminder(it.first, it.second)
+                        }
+                        reminderToDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { reminderToDelete = null }) { Text("Cancel") }
+            }
+        )
     }
 
     Scaffold(
@@ -105,8 +132,8 @@ fun RemindersScreen(
                                 category = "Task",
                                 icon = Icons.AutoMirrored.Filled.Assignment,
                                 onClick = { navController.navigate(TideRoutes.reminderDetail(item.id)) },
-                                onAction = { oneShotVm.deleteReminder(item.id, item.title) },
-                                actionIcon = Icons.Default.DeleteOutline
+                                onEdit = { navController.navigate(TideRoutes.reminderForm("edit", item.id)) },
+                                onDelete = { reminderToDelete = item.id to item.title }
                             )
                         }
                     }
@@ -125,8 +152,8 @@ fun RemindersScreen(
                                     category = item.cadenceBadge,
                                     icon = Icons.Default.Cached,
                                     onClick = { navController.navigate(TideRoutes.reminderDetail(item.id)) },
-                                    onAction = { recurringVm.deleteReminder(item.id, item.title) },
-                                    actionIcon = Icons.Default.DeleteOutline
+                                    onEdit = { navController.navigate(TideRoutes.reminderForm("edit", item.id)) },
+                                    onDelete = { reminderToDelete = item.id to item.title }
                                 )
                             }
                         }
@@ -186,9 +213,11 @@ private fun UnifiedReminderCard(
     category: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    onAction: () -> Unit,
-    actionIcon: ImageVector
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -212,7 +241,7 @@ private fun UnifiedReminderCard(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -226,12 +255,26 @@ private fun UnifiedReminderCard(
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
-            IconButton(onClick = onAction) {
-                Icon(actionIcon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+            Box {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(Icons.Default.MoreVert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        onClick = { showMenu = false; onEdit() },
+                        leadingIcon = { Icon(Icons.Default.Edit, null) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                        onClick = { showMenu = false; onDelete() },
+                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) }
+                    )
+                }
             }
         }
     }

@@ -52,6 +52,13 @@ class TemplatesViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
     }
+
+    fun deleteTemplate(template: TemplateEntity) {
+        viewModelScope.launch {
+            repository.deleteTemplate(template.id)
+            _messages.emit("Blueprint '${template.name}' removed")
+        }
+    }
 }
 
 data class TemplatesUiState(

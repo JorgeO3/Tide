@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,9 +32,30 @@ fun TemplatesScreen(
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var templateToDelete by remember { mutableStateOf<com.example.tide.data.entity.TemplateEntity?>(null) }
 
     LaunchedEffect(vm) {
         vm.messages.collect { snackbarHostState.showSnackbar(it) }
+    }
+
+    if (templateToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { templateToDelete = null },
+            title = { Text("Delete Blueprint?") },
+            text = { Text("Are you sure you want to remove '${templateToDelete?.name}'? This won't affect reminders already created from it.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        templateToDelete?.let { vm.deleteTemplate(it) }
+                        templateToDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { templateToDelete = null }) { Text("Cancel") }
+            }
+        )
     }
 
     Scaffold(
@@ -41,7 +64,7 @@ fun TemplatesScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { navController.navigate(TideRoutes.TEMPLATE_FORM) },
+                onClick = { navController.navigate(TideRoutes.templateForm()) },
                 icon = { Icon(Icons.Default.Add, null) },
                 text = { Text("New Blueprint") },
                 containerColor = MaterialTheme.colorScheme.tertiary,
@@ -67,7 +90,8 @@ fun TemplatesScreen(
                         subtitle = template.notes ?: template.category,
                         category = template.category,
                         icon = Icons.Default.AutoAwesome,
-                        onClick = { vm.applyTemplate(template) }
+                        onClick = { vm.applyTemplate(template) },
+                        isBuiltIn = true
                     )
                 }
             }
@@ -80,7 +104,10 @@ fun TemplatesScreen(
                         subtitle = template.notes ?: template.category,
                         category = "Custom",
                         icon = Icons.Default.DashboardCustomize,
-                        onClick = { vm.applyTemplate(template) }
+                        onClick = { vm.applyTemplate(template) },
+                        isBuiltIn = false,
+                        onEdit = { navController.navigate(TideRoutes.templateForm(template.id)) },
+                        onDelete = { templateToDelete = template }
                     )
                 }
             }
@@ -123,8 +150,13 @@ private fun TemplateExpressiveCard(
     subtitle: String,
     category: String,
     icon: ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isBuiltIn: Boolean,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -162,11 +194,31 @@ private fun TemplateExpressiveCard(
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
-            Icon(Icons.Default.AddCircleOutline, null, tint = MaterialTheme.colorScheme.primary)
+            if (isBuiltIn) {
+                Icon(Icons.Default.AddCircleOutline, null, tint = MaterialTheme.colorScheme.primary)
+            } else {
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(Icons.Default.MoreVert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Edit") },
+                            onClick = { showMenu = false; onEdit?.invoke() },
+                            leadingIcon = { Icon(Icons.Default.Edit, null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                            onClick = { showMenu = false; onDelete?.invoke() },
+                            leadingIcon = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) }
+                        )
+                    }
+                }
+            }
         }
     }
 }

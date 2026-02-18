@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Label
@@ -26,6 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
@@ -50,6 +54,7 @@ fun ReminderFormScreen(
     vm: ReminderFormViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -119,6 +124,10 @@ fun ReminderFormScreen(
     }
 
     Scaffold(
+        modifier = Modifier.clickable(
+            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+            indication = null
+        ) { focusManager.clearFocus() }, // Clear focus when clicking empty Scaffold area
         topBar = {
             FormTopBar(
                 title = if (state.isEditMode) "Edit Reminder" else "New Reminder",
@@ -132,9 +141,13 @@ fun ReminderFormScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null
+                ) { focusManager.clearFocus() }, // Clear focus when clicking empty list area
             contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // BASIC INFO SECTION
             item {
@@ -211,21 +224,49 @@ fun ReminderFormScreen(
             if (state.type == ReminderType.RECURRING) {
                 item {
                     FormSection(title = "Routine Configuration") {
-                        Text("Repeat every", style = MaterialTheme.typography.labelMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(
-                                value = state.recurrenceInterval,
-                                onValueChange = vm::updateRecurrenceInterval,
-                                modifier = Modifier.width(80.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                singleLine = true
-                            )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Repeat every", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                ) {
+                                    IconButton(
+                                        onClick = { 
+                                            val current = state.recurrenceInterval.toIntOrNull() ?: 1
+                                            if (current > 1) vm.updateRecurrenceInterval((current - 1).toString())
+                                        }
+                                    ) { Icon(Icons.Default.Remove, null, modifier = Modifier.size(20.dp)) }
+                                    OutlinedTextField(
+                                        value = state.recurrenceInterval,
+                                        onValueChange = { if (it.all { ch -> ch.isDigit() }) vm.updateRecurrenceInterval(it) },
+                                        modifier = Modifier.width(64.dp),
+                                        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Bold),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent)
+                                    )
+                                    IconButton(
+                                        onClick = { 
+                                            val current = state.recurrenceInterval.toIntOrNull() ?: 1
+                                            vm.updateRecurrenceInterval((current + 1).toString())
+                                        }
+                                    ) { Icon(Icons.Default.Add, null, modifier = Modifier.size(20.dp)) }
+                                }
+                            }
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 items(RecurrenceUnit.entries) { unit ->
                                     FilterChip(
                                         selected = state.recurrenceUnit == unit,
                                         onClick = { vm.updateRecurrenceUnit(unit) },
-                                        label = { Text(unit.name.lowercase().capitalize()) }
+                                        label = { Text(unit.name.lowercase().capitalize(), modifier = Modifier.padding(horizontal = 4.dp)) },
+                                        shape = RoundedCornerShape(12.dp)
                                     )
                                 }
                             }
@@ -265,24 +306,43 @@ fun ReminderFormScreen(
                 }
             }
 
-            // PREVIEW PANEL
+            // REFINED PREVIEW SECTION (Forecast)
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                    shape = RoundedCornerShape(20.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Default.Visibility, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
-                            Text("Tide Preview", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.tertiary)
-                        }
-                        
-                        if (state.nextOccurrencesPreview.isNotEmpty()) {
-                            Text("Next Ocurrences:", style = MaterialTheme.typography.labelLarge)
-                            state.nextOccurrencesPreview.take(3).forEach {
-                                Text("• $it", style = MaterialTheme.typography.bodySmall)
+                FormSection(title = "Forecast Preview") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("Cadence Strategy", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = CircleShape) {
+                                Text(
+                                    text = state.selectedCadenceLabel.ifBlank { "Normal" }.uppercase(),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
                             }
+                        }
+
+                        if (state.nextOccurrencesPreview.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                state.nextOccurrencesPreview.take(3).forEachIndexed { index, date ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Box(
+                                            modifier = Modifier.size(8.dp).background(if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                        )
+                                        Text(
+                                            text = date,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (index == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Text("No occurrences projected yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -302,7 +362,6 @@ fun ReminderFormScreen(
                         Text(if (state.isEditMode) "Update Reminder" else "Create Reminder", style = MaterialTheme.typography.titleMedium)
                     }
                 }
-                Spacer(Modifier.height(100.dp)) // Extra space for Dock
             }
         }
     }

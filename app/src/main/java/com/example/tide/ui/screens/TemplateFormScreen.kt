@@ -30,10 +30,16 @@ import java.util.Locale
 @Composable
 fun TemplateFormScreen(
     navController: NavController,
+    templateId: String? = null,
     vm: TemplateFormViewModel = viewModel()
 ) {
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(templateId) {
+        vm.initialize(templateId)
+    }
 
     LaunchedEffect(vm) {
         vm.events.collect { event ->
@@ -45,10 +51,14 @@ fun TemplateFormScreen(
     }
 
     Scaffold(
+        modifier = Modifier.clickable(
+            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+            indication = null
+        ) { focusManager.clearFocus() },
         topBar = {
             FormTopBar(
-                title = "New Blueprint",
-                subtitle = "Define a reusable reminder pattern",
+                title = if (state.isEditMode) "Edit Blueprint" else "New Blueprint",
+                subtitle = if (state.isEditMode) "Refine your reminder pattern" else "Define a reusable reminder pattern",
                 onBack = { navController.popBackStack() }
             )
         },
@@ -58,7 +68,11 @@ fun TemplateFormScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null
+                ) { focusManager.clearFocus() },
             contentPadding = PaddingValues(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
@@ -138,10 +152,9 @@ fun TemplateFormScreen(
                     if (state.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
                     } else {
-                        Text("Create Blueprint", style = MaterialTheme.typography.titleMedium)
+                        Text(if (state.isEditMode) "Save Changes" else "Create Blueprint", style = MaterialTheme.typography.titleMedium)
                     }
                 }
-                Spacer(Modifier.height(100.dp)) // Dock space
             }
         }
     }
