@@ -1,5 +1,9 @@
 package com.example.tide.ui
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -58,13 +62,59 @@ fun TideApp(
                     startDestination = TideRoutes.HOME,
                     modifier = Modifier
                         .fillMaxSize()
-                        .consumeWindowInsets(padding)
+                        .consumeWindowInsets(padding),
+                    enterTransition = {
+                        scaleIn(
+                            initialScale = 0.92f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) + fadeIn(animationSpec = tween(220, delayMillis = 90))
+                    },
+                    exitTransition = {
+                        scaleOut(
+                            targetScale = 1.08f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) + fadeOut(animationSpec = tween(220))
+                    },
+                    popEnterTransition = {
+                        scaleIn(
+                            initialScale = 1.08f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) + fadeIn(animationSpec = tween(220, delayMillis = 90))
+                    },
+                    popExitTransition = {
+                        scaleOut(
+                            targetScale = 0.92f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) + fadeOut(animationSpec = tween(220))
+                    }
                 ) {
                     composable(TideRoutes.HOME) { HomeScreen(navController) }
                     composable(TideRoutes.REMINDERS) { RemindersScreen(navController) }
                     composable(TideRoutes.TEMPLATES) { TemplatesScreen(navController) }
                     composable(TideRoutes.SETTINGS) { SettingsScreen(navController) }
-                    composable(TideRoutes.TEMPLATE_FORM) { TemplateFormScreen(navController) }
+                    composable(
+                        route = TideRoutes.TEMPLATE_FORM,
+                        arguments = listOf(
+                            navArgument("templateId") { type = NavType.StringType; nullable = true; defaultValue = null }
+                        )
+                    ) { backStackEntry ->
+                        TemplateFormScreen(
+                            navController = navController,
+                            templateId = backStackEntry.arguments?.getString("templateId")
+                        )
+                    }
                     
                     composable(TideRoutes.RELIABILITY_STATUS) { ReliabilityStatusScreen(navController) }
                     composable(TideRoutes.CADENCE_PRESETS) { CadencePresetsScreen(navController) }

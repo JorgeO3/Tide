@@ -85,15 +85,12 @@ fun ExpressiveDockBottomBar(navController: NavController) {
         dockDestinations.indexOfFirst { currentRoute?.startsWith(it.route) == true }
             .takeIf { it >= 0 }
     }
+    
     var selectedIndex by rememberSaveable {
         mutableIntStateOf(routeSelectedIndex ?: 0)
     }
-    var pendingNavigationTarget by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(routeSelectedIndex) {
-        if (routeSelectedIndex != null && pendingNavigationTarget == routeSelectedIndex) {
-            pendingNavigationTarget = null
-        }
         if (routeSelectedIndex != null && selectedIndex != routeSelectedIndex) {
             selectedIndex = routeSelectedIndex
         }
@@ -156,16 +153,7 @@ fun ExpressiveDockBottomBar(navController: NavController) {
                         return@LaunchedEffect
                     }
 
-                    if (pendingNavigationTarget != selectedIndex && routeSelectedIndex == selectedIndex) {
-                        if (abs(indicatorLeftPx.value - targetBaseLeft) > 0.5f) {
-                            indicatorLeftPx.animateTo(targetBaseLeft, spring(stiffness = Spring.StiffnessLow))
-                        }
-                        if (abs(indicatorWidthPx.value - baseWidthPx) > 0.5f) {
-                            indicatorWidthPx.animateTo(baseWidthPx, spring(stiffness = Spring.StiffnessLow))
-                        }
-                        return@LaunchedEffect
-                    }
-
+                    // Always animate to reflect the current state, but don't block navigation
                     val movingRight = targetBaseLeft > indicatorLeftPx.value
                     val direction = if (movingRight) 1f else -1f
                     val overshootLeft = targetBaseLeft + (direction * overshootPx)
@@ -192,17 +180,6 @@ fun ExpressiveDockBottomBar(navController: NavController) {
                                     stiffness = Spring.StiffnessMedium
                                 )
                             )
-                        }
-                    }
-
-                    if (pendingNavigationTarget == selectedIndex && routeSelectedIndex != selectedIndex) {
-                        pendingNavigationTarget = null
-                        navController.navigate(dockDestinations[selectedIndex].route) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     }
                 }
@@ -233,8 +210,13 @@ fun ExpressiveDockBottomBar(navController: NavController) {
                             onClick = {
                                 if (selectedIndex != index) {
                                     selectedIndex = index
-                                    if (routeSelectedIndex != index) {
-                                        pendingNavigationTarget = index
+                                    // NAVIGATION HAPPENS INSTANTLY
+                                    navController.navigate(destination.route) {
+                                        popUpTo(navController.graph.startDestinationId) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
                                 }
                             }

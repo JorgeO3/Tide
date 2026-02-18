@@ -24,7 +24,7 @@ object TideRoutes {
     private const val TEMPLATE_FORM_BASE = "template_form"
     const val REMINDER_FORM = "$REMINDER_FORM_BASE?mode={mode}&reminderId={reminderId}&initialType={initialType}"
     const val REMINDER_DETAIL = "$REMINDER_DETAIL_BASE/{reminderId}"
-    const val TEMPLATE_FORM = "$TEMPLATE_FORM_BASE"
+    const val TEMPLATE_FORM = "$TEMPLATE_FORM_BASE?templateId={templateId}"
 
     fun reminderForm(
         mode: String = "create", 
@@ -34,6 +34,10 @@ object TideRoutes {
         val base = "$REMINDER_FORM_BASE?mode=$mode"
         val withId = if (reminderId.isNullOrBlank()) base else "$base&reminderId=${Uri.encode(reminderId)}"
         return if (initialType.isNullOrBlank()) withId else "$withId&initialType=$initialType"
+    }
+
+    fun templateForm(templateId: String? = null): String {
+        return if (templateId.isNullOrBlank()) TEMPLATE_FORM_BASE else "$TEMPLATE_FORM_BASE?templateId=${Uri.encode(templateId)}"
     }
 
     fun reminderDetail(reminderId: String): String {
