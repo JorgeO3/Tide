@@ -3,51 +3,31 @@ package com.example.tide.ui.screens
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.tide.R
 import com.example.tide.scheduler.TideNotificationManager
 import com.example.tide.settings.QuietHoursMode
 import com.example.tide.ui.navigation.TideRoutes
@@ -70,29 +50,15 @@ fun SettingsScreen(
     val context = LocalContext.current
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    var rollingWindowText by remember { mutableStateOf(state.rollingWindowDays.toString()) }
+    
     var activeTimeField by remember { mutableStateOf<TimeField?>(null) }
-    var customOneShotOffsetsText by remember { mutableStateOf(state.customOneShotCadenceOffsets) }
-    var customMonthlyOffsetsText by remember { mutableStateOf(state.customMonthlyCadenceOffsets) }
-    var customYearlyOffsetsText by remember { mutableStateOf(state.customYearlyCadenceOffsets) }
-
-    LaunchedEffect(state.rollingWindowDays) {
-        rollingWindowText = state.rollingWindowDays.toString()
-    }
-    LaunchedEffect(state.customOneShotCadenceOffsets) {
-        customOneShotOffsetsText = state.customOneShotCadenceOffsets
-    }
-    LaunchedEffect(state.customMonthlyCadenceOffsets) {
-        customMonthlyOffsetsText = state.customMonthlyCadenceOffsets
-    }
-    LaunchedEffect(state.customYearlyCadenceOffsets) {
-        customYearlyOffsetsText = state.customYearlyCadenceOffsets
-    }
+    var showRollingWindowDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(vm) {
         vm.messages.collect { snackbarHostState.showSnackbar(it) }
     }
 
+    // Time Picker Dialog
     activeTimeField?.let { field ->
         val initialTime = when (field) {
             TimeField.QUIET_START -> state.quietHoursStart
@@ -106,60 +72,85 @@ fun SettingsScreen(
         )
         AlertDialog(
             onDismissRequest = { activeTimeField = null },
-            title = { Text("Select time") },
-            text = { TimePicker(state = pickerState) },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        val value = LocalTime.of(pickerState.hour, pickerState.minute)
-                        when (field) {
-                            TimeField.QUIET_START -> vm.updateQuietHoursStart(value)
-                            TimeField.QUIET_END -> vm.updateQuietHoursEnd(value)
-                            TimeField.DEFAULT_TIME -> vm.updateDefaultTime(value)
-                        }
-                        activeTimeField = null
+                TextButton(onClick = {
+                    val value = LocalTime.of(pickerState.hour, pickerState.minute)
+                    when (field) {
+                        TimeField.QUIET_START -> vm.updateQuietHoursStart(value)
+                        TimeField.QUIET_END -> vm.updateQuietHoursEnd(value)
+                        TimeField.DEFAULT_TIME -> vm.updateDefaultTime(value)
                     }
-                ) { Text("OK") }
+                    activeTimeField = null
+                }) { Text("Confirm") }
             },
             dismissButton = {
                 TextButton(onClick = { activeTimeField = null }) { Text("Cancel") }
+            },
+            title = { Text("Select Time") },
+            text = { 
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    TimePicker(state = pickerState) 
+                }
+            }
+        )
+    }
+
+    // Rolling Window Dialog
+    if (showRollingWindowDialog) {
+        var text by remember { mutableStateOf(state.rollingWindowDays.toString()) }
+        AlertDialog(
+            onDismissRequest = { showRollingWindowDialog = false },
+            title = { Text("Rolling Window") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("How many days in the future to schedule reminders.", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Days (7-365)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.updateRollingWindowDays(text)
+                    showRollingWindowDialog = false
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRollingWindowDialog = false }) { Text("Cancel") }
             }
         )
     }
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) }
-            )
+            SettingsTopBar()
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(bottom = 80.dp)
         ) {
             item {
-                OutlinedCard {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                SettingsSection(title = "General") {
+                    SettingsItem(
+                        icon = Icons.Default.NightsStay,
+                        title = "Quiet Hours",
+                        subtitle = "${formatTime(state.quietHoursStart)} - ${formatTime(state.quietHoursEnd)}",
+                        onClick = { activeTimeField = TimeField.QUIET_START }
+                    )
+                    
+                    SettingsItem(
+                        icon = Icons.Default.SettingsVoice,
+                        title = "Quiet Mode",
+                        subtitle = if (state.quietHoursMode == QuietHoursMode.SILENT) "Mute notifications" else "Delay until morning"
                     ) {
-                        Text("Quiet Hours", style = MaterialTheme.typography.titleMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Start: ${formatTime(state.quietHoursStart)}")
-                            Spacer(Modifier.width(8.dp))
-                            Button(onClick = { activeTimeField = TimeField.QUIET_START }) { Text("Change") }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("End: ${formatTime(state.quietHoursEnd)}")
-                            Spacer(Modifier.width(8.dp))
-                            Button(onClick = { activeTimeField = TimeField.QUIET_END }) { Text("Change") }
-                        }
-                        Text("Semantics", style = MaterialTheme.typography.titleSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = state.quietHoursMode == QuietHoursMode.SILENT,
@@ -173,240 +164,302 @@ fun SettingsScreen(
                             )
                         }
                     }
+
+                    SettingsItem(
+                        icon = Icons.Default.Schedule,
+                        title = "Default Reminder Time",
+                        subtitle = formatTime(state.defaultTime),
+                        onClick = { activeTimeField = TimeField.DEFAULT_TIME }
+                    )
+
+                    SettingsItem(
+                        icon = Icons.Default.DateRange,
+                        title = "Rolling Window",
+                        subtitle = "${state.rollingWindowDays} days pre-scheduled",
+                        onClick = { showRollingWindowDialog = true }
+                    )
                 }
             }
 
             item {
-                OutlinedCard {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("Default Reminder Time", style = MaterialTheme.typography.titleMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatTime(state.defaultTime))
-                            Spacer(Modifier.width(8.dp))
-                            Button(onClick = { activeTimeField = TimeField.DEFAULT_TIME }) { Text("Change") }
-                        }
-                    }
+                SettingsSection(title = "Default Cadences") {
+                    CadenceSettingsRow(
+                        title = "One-shot",
+                        selected = state.defaultOneShotCadence,
+                        onSelect = vm::updateOneShotCadence,
+                        customValue = state.customOneShotCadenceOffsets,
+                        onCustomSave = vm::updateCustomOneShotOffsets
+                    )
+                    CadenceSettingsRow(
+                        title = "Monthly",
+                        selected = state.defaultMonthlyCadence,
+                        onSelect = vm::updateMonthlyCadence,
+                        customValue = state.customMonthlyCadenceOffsets,
+                        onCustomSave = vm::updateCustomMonthlyOffsets
+                    )
+                    CadenceSettingsRow(
+                        title = "Yearly",
+                        selected = state.defaultYearlyCadence,
+                        onSelect = vm::updateYearlyCadence,
+                        customValue = state.customYearlyCadenceOffsets,
+                        onCustomSave = vm::updateCustomYearlyOffsets
+                    )
                 }
             }
 
             item {
-                OutlinedCard {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("Rolling Window", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(
-                            value = rollingWindowText,
-                            onValueChange = { rollingWindowText = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Days (7-365)") },
-                            singleLine = true
-                        )
-                        Button(onClick = { vm.updateRollingWindowDays(rollingWindowText) }) {
-                            Text("Save window")
-                        }
-                    }
-                }
-            }
-
-            item {
-                CadenceSelectorCard(
-                    title = "Default one-shot cadence",
-                    selected = state.defaultOneShotCadence,
-                    customOffsets = customOneShotOffsetsText,
-                    onSelect = vm::updateOneShotCadence,
-                    onCustomOffsetsChange = { customOneShotOffsetsText = it },
-                    onSaveCustomOffsets = { vm.updateCustomOneShotOffsets(customOneShotOffsetsText) }
-                )
-            }
-            item {
-                CadenceSelectorCard(
-                    title = "Default monthly cadence",
-                    selected = state.defaultMonthlyCadence,
-                    customOffsets = customMonthlyOffsetsText,
-                    onSelect = vm::updateMonthlyCadence,
-                    onCustomOffsetsChange = { customMonthlyOffsetsText = it },
-                    onSaveCustomOffsets = { vm.updateCustomMonthlyOffsets(customMonthlyOffsetsText) }
-                )
-            }
-            item {
-                CadenceSelectorCard(
-                    title = "Default yearly cadence",
-                    selected = state.defaultYearlyCadence,
-                    customOffsets = customYearlyOffsetsText,
-                    onSelect = vm::updateYearlyCadence,
-                    onCustomOffsetsChange = { customYearlyOffsetsText = it },
-                    onSaveCustomOffsets = { vm.updateCustomYearlyOffsets(customYearlyOffsetsText) }
-                )
-            }
-
-            item {
-                OutlinedCard {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Notification shortcuts", style = MaterialTheme.typography.titleMedium)
-                        Button(
-                            onClick = {
-                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                }
-                                context.startActivity(intent)
+                SettingsSection(title = "System & Data") {
+                    SettingsActionItem(
+                        icon = Icons.Default.NotificationsActive,
+                        title = "App Notification Settings",
+                        onClick = {
+                            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                             }
-                        ) { Text("Open app notifications") }
-
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            Button(
-                                onClick = {
-                                    val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                        putExtra(
-                                            Settings.EXTRA_CHANNEL_ID,
-                                            TideNotificationManager.CHANNEL_REMINDERS_NORMAL
-                                        )
-                                    }
-                                    context.startActivity(intent)
-                                }
-                            ) { Text("Open normal channel") }
-
-                            Button(
-                                onClick = {
-                                    val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                        putExtra(
-                                            Settings.EXTRA_CHANNEL_ID,
-                                            TideNotificationManager.CHANNEL_REMINDERS_IMPORTANT
-                                        )
-                                    }
-                                    context.startActivity(intent)
-                                }
-                            ) { Text("Open important channel") }
+                            context.startActivity(intent)
                         }
+                    )
+                    
+                    SettingsActionItem(
+                        icon = Icons.Default.SyncAlt,
+                        title = "Export / Import Data",
+                        onClick = { navController.navigate(TideRoutes.EXPORT_IMPORT) }
+                    )
+                    
+                    SettingsActionItem(
+                        icon = Icons.Default.HealthAndSafety,
+                        title = "Reliability Status",
+                        onClick = { navController.navigate(TideRoutes.RELIABILITY_STATUS) }
+                    )
+                }
+            }
+
+            item {
+                SettingsSection(title = "Advanced") {
+                    SettingsActionItem(
+                        icon = Icons.Default.Tune,
+                        title = "Cadence Presets",
+                        onClick = { navController.navigate(TideRoutes.CADENCE_PRESETS) }
+                    )
+
+                    SettingsItem(
+                        icon = Icons.Default.BugReport,
+                        title = "Debug Mode",
+                        subtitle = "Enable advanced logging and event viewer"
+                    ) {
+                        Switch(
+                            checked = state.debugMode,
+                            onCheckedChange = vm::updateDebugMode
+                        )
+                    }
+
+                    if (state.debugMode) {
+                        SettingsActionItem(
+                            icon = Icons.Default.History,
+                            title = "View Event Log",
+                            onClick = { navController.navigate(TideRoutes.EVENT_LOG) }
+                        )
                     }
                 }
             }
-
-            item {
-                NavigationCard(
-                    title = "Cadence Presets",
-                    onClick = { navController.navigate(TideRoutes.CADENCE_PRESETS) }
-                )
-            }
-            item {
-                NavigationCard(
-                    title = "Reliability Status",
-                    onClick = { navController.navigate(TideRoutes.RELIABILITY_STATUS) }
-                )
-            }
-            item {
-                NavigationCard(
-                    title = "Export/Import",
-                    onClick = { navController.navigate(TideRoutes.EXPORT_IMPORT) }
-                )
-            }
-
-            if (state.debugMode) {
-                item {
-                    NavigationCard(
-                        title = "Event Log Viewer",
-                        onClick = { navController.navigate(TideRoutes.EVENT_LOG) }
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = state.debugMode,
-                            onClick = { vm.updateDebugMode(!state.debugMode) }
-                        ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Debug Mode")
-                    Spacer(Modifier.weight(1f))
-                    Switch(
-                        checked = state.debugMode,
-                        onCheckedChange = vm::updateDebugMode
-                    )
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun CadenceSelectorCard(
+private fun SettingsTopBar() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 24.dp)
+    ) {
+        Text(
+            text = "Settings",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "Customize your tide experience",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SettingsSection(
     title: String,
-    selected: String,
-    customOffsets: String,
-    onSelect: (String) -> Unit,
-    onCustomOffsetsChange: (String) -> Unit,
-    onSaveCustomOffsets: () -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    val options = listOf("gentle", "normal", "strict", "custom")
-    OutlinedCard {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(24.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                options.forEach { option ->
-                    FilterChip(
-                        selected = selected.equals(option, ignoreCase = true),
-                        onClick = { onSelect(option) },
-                        label = {
-                            Text(option.replaceFirstChar { it.uppercase() })
-                        }
-                    )
-                }
-            }
-            if (selected.equals("custom", ignoreCase = true)) {
-                OutlinedTextField(
-                    value = customOffsets,
-                    onValueChange = onCustomOffsetsChange,
-                    label = { Text("Offsets (e.g. -30d,-7d,-1d,0h)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                Button(onClick = onSaveCustomOffsets) {
-                    Text("Save custom offsets")
-                }
-            }
+            Column(modifier = Modifier.padding(vertical = 8.dp), content = content)
         }
     }
 }
 
 @Composable
-private fun NavigationCard(
+private fun SettingsItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailingContent: @Composable (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        
+        trailingContent?.invoke()
+    }
+}
+
+@Composable
+private fun SettingsActionItem(
+    icon: ImageVector,
     title: String,
     onClick: () -> Unit
 ) {
-    OutlinedCard(onClick = onClick) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Navigate")
+    SettingsItem(
+        icon = icon,
+        title = title,
+        onClick = onClick,
+        trailingContent = {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            )
+        }
+    )
+}
+
+@Composable
+private fun CadenceSettingsRow(
+    title: String,
+    selected: String,
+    onSelect: (String) -> Unit,
+    customValue: String,
+    onCustomSave: (String) -> Unit
+) {
+    var showCustomDialog by remember { mutableStateOf(false) }
+    
+    if (showCustomDialog) {
+        var text by remember { mutableStateOf(customValue) }
+        AlertDialog(
+            onDismissRequest = { showCustomDialog = false },
+            title = { Text("Custom $title Cadence") },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Offsets (e.g. -1d, 0h)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onCustomSave(text)
+                    showCustomDialog = false
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    SettingsItem(
+        icon = when(title.lowercase()) {
+            "one-shot" -> Icons.Default.FlashOn
+            "monthly" -> Icons.Default.CalendarViewMonth
+            else -> Icons.AutoMirrored.Filled.EventNote
+        },
+        title = title,
+        subtitle = "Current: ${selected.replaceFirstChar { it.uppercase() }}"
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("gentle", "normal", "strict", "custom").forEach { option ->
+                val isSelected = selected.equals(option, ignoreCase = true)
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.primaryContainer 
+                            else Color.Transparent
+                        )
+                        .clickable { 
+                            if (option == "custom") showCustomDialog = true
+                            onSelect(option) 
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = if (option == "custom") "Edit" else option.take(1).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer 
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
 
 private fun formatTime(value: LocalTime): String {
-    return value.format(SETTINGS_TIME_FORMATTER)
+    return value.format(DateTimeFormatter.ofPattern("HH:mm"))
 }
-
-private val SETTINGS_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
