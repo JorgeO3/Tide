@@ -1,0 +1,2512 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.8.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.8.0)" variant="all" version="8.8.0">
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalTime#of`"
+        errorLine1="            LocalTime.of(hours, minutes)"
+        errorLine2="                      ~~">
+        <location
+            file="src/main/java/com/example/tide/settings/AppSettings.kt"
+            line="20"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalTime#of`"
+        errorLine1="            LocalTime.of(hours, minutes)"
+        errorLine2="                      ~~">
+        <location
+            file="src/main/java/com/example/tide/settings/AppSettings.kt"
+            line="27"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalTime#of`"
+        errorLine1="            LocalTime.of(hours, minutes)"
+        errorLine2="                      ~~">
+        <location
+            file="src/main/java/com/example/tide/settings/AppSettings.kt"
+            line="35"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-30),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="15"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-30),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="15"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-30),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="15"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="16"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="16"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="16"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1)"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="17"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1)"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="17"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1)"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="17"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="20"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="20"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="20"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-3),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="21"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-3),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="21"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-3),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="21"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1)"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="22"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1)"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="22"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1)"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="22"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-30),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="25"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-30),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="25"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-30),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="25"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-14),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="26"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-14),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="26"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-14),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="26"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="27"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="27"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-7),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="27"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-3),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="28"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-3),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="28"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-3),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="28"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1),"
+        errorLine2="                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="29"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1),"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="29"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                ChronoUnit.DAYS.getDuration().multipliedBy(-1),"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="29"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.HOURS.getDuration().multipliedBy(-12),"
+        errorLine2="                                               ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="30"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.HOURS.getDuration().multipliedBy(-12),"
+        errorLine2="                                 ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="30"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#HOURS`"
+        errorLine1="                ChronoUnit.HOURS.getDuration().multipliedBy(-12),"
+        errorLine2="                ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="30"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Duration#multipliedBy`"
+        errorLine1="                ChronoUnit.HOURS.getDuration().multipliedBy(-1)"
+        errorLine2="                                               ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="31"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#getDuration`"
+        errorLine1="                ChronoUnit.HOURS.getDuration().multipliedBy(-1)"
+        errorLine2="                                 ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="31"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#HOURS`"
+        errorLine1="                ChronoUnit.HOURS.getDuration().multipliedBy(-1)"
+        errorLine2="                ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="31"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#plus`"
+        errorLine1="            dueTime.plus(offset, ChronoUnit.MILLIS)"
+        errorLine2="                    ~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="37"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#MILLIS`"
+        errorLine1="            dueTime.plus(offset, ChronoUnit.MILLIS)"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="37"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Implicit cast from `ChronoUnit` to `TemporalUnit` requires API level 26 (current min is 24)"
+        errorLine1="            dueTime.plus(offset, ChronoUnit.MILLIS)"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="37"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#minus`"
+        errorLine1="            dueTime.minus(7, ChronoUnit.DAYS),"
+        errorLine2="                    ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="43"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="            dueTime.minus(7, ChronoUnit.DAYS),"
+        errorLine2="                             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="43"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Implicit cast from `ChronoUnit` to `TemporalUnit` requires API level 26 (current min is 24)"
+        errorLine1="            dueTime.minus(7, ChronoUnit.DAYS),"
+        errorLine2="                             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="43"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#minus`"
+        errorLine1="            dueTime.minus(3, ChronoUnit.DAYS),"
+        errorLine2="                    ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="44"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="            dueTime.minus(3, ChronoUnit.DAYS),"
+        errorLine2="                             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="44"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Implicit cast from `ChronoUnit` to `TemporalUnit` requires API level 26 (current min is 24)"
+        errorLine1="            dueTime.minus(3, ChronoUnit.DAYS),"
+        errorLine2="                             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="44"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#minus`"
+        errorLine1="            dueTime.minus(1, ChronoUnit.DAYS)"
+        errorLine2="                    ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="45"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="            dueTime.minus(1, ChronoUnit.DAYS)"
+        errorLine2="                             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="45"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Implicit cast from `ChronoUnit` to `TemporalUnit` requires API level 26 (current min is 24)"
+        errorLine1="            dueTime.minus(1, ChronoUnit.DAYS)"
+        errorLine2="                             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="45"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#between`"
+        errorLine1="            val hoursSinceLast = ChronoUnit.HOURS.between(lastAdded, current)"
+        errorLine2="                                                  ~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="62"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#HOURS`"
+        errorLine1="            val hoursSinceLast = ChronoUnit.HOURS.between(lastAdded, current)"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="62"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Implicit cast from `Instant` to `Temporal` requires API level 26 (current min is 24)"
+        errorLine1="            val hoursSinceLast = ChronoUnit.HOURS.between(lastAdded, current)"
+        errorLine2="                                                          ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="62"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Implicit cast from `Instant` to `Temporal` requires API level 26 (current min is 24)"
+        errorLine1="            val hoursSinceLast = ChronoUnit.HOURS.between(lastAdded, current)"
+        errorLine2="                                                                     ~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/cadence/CadenceEngine.kt"
+            line="62"
+            column="70"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#toEpochMilli`"
+        errorLine1="    fun fromInstant(instant: Instant): Long = instant.toEpochMilli()"
+        errorLine2="                                                      ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/data/entity/converters/Converters.kt"
+            line="59"
+            column="55"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#ofEpochMilli`"
+        errorLine1="    fun toInstant(value: Long): Instant = Instant.ofEpochMilli(value)"
+        errorLine2="                                                  ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/data/entity/converters/Converters.kt"
+            line="62"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalTime#parse`"
+        errorLine1="    fun toLocalTime(value: String): LocalTime = LocalTime.parse(value)"
+        errorLine2="                                                          ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/data/entity/converters/Converters.kt"
+            line="70"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#now`"
+        errorLine1="        val timestamp: Long = Instant.now().toEpochMilli(),"
+        errorLine2="                                      ~~~">
+        <location
+            file="src/main/java/com/example/tide/settings/export/ExportManager.kt"
+            line="20"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#now`"
+        errorLine1="        val timestamp: Long = Instant.now().toEpochMilli(),"
+        errorLine2="                                      ~~~">
+        <location
+            file="src/main/java/com/example/tide/settings/export/ExportManager.kt"
+            line="20"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#toEpochMilli`"
+        errorLine1="        val timestamp: Long = Instant.now().toEpochMilli(),"
+        errorLine2="                                            ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/settings/export/ExportManager.kt"
+            line="20"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#toEpochMilli`"
+        errorLine1="        val timestamp: Long = Instant.now().toEpochMilli(),"
+        errorLine2="                                            ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/settings/export/ExportManager.kt"
+            line="20"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#now`"
+        errorLine1="                java.time.Instant.now().plus(java.time.temporal.ChronoUnit.DAYS.toDuration().multipliedBy(90))"
+        errorLine2="                                  ~~~">
+        <location
+            file="src/main/java/com/example/tide/scheduler/workers/ReconciliationWorker.kt"
+            line="50"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#plus`"
+        errorLine1="                java.time.Instant.now().plus(java.time.temporal.ChronoUnit.DAYS.toDuration().multipliedBy(90))"
+        errorLine2="                                        ~~~~">
+        <location
+            file="src/main/java/com/example/tide/scheduler/workers/ReconciliationWorker.kt"
+            line="50"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="                java.time.Instant.now().plus(java.time.temporal.ChronoUnit.DAYS.toDuration().multipliedBy(90))"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/scheduler/workers/ReconciliationWorker.kt"
+            line="50"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#atTime`"
+        errorLine1="            occurrences.add(currentDate.atTime(timeOfDay).atZone(ZoneId.systemDefault()))"
+        errorLine2="                                        ~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="22"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDateTime#atZone`"
+        errorLine1="            occurrences.add(currentDate.atTime(timeOfDay).atZone(ZoneId.systemDefault()))"
+        errorLine2="                                                          ~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="22"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.ZoneId#systemDefault`"
+        errorLine1="            occurrences.add(currentDate.atTime(timeOfDay).atZone(ZoneId.systemDefault()))"
+        errorLine2="                                                                        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="22"
+            column="73"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusDays`"
+        errorLine1="            RecurrenceUnit.DAILY -> currentDate.plusDays(rule.interval.toLong())"
+        errorLine2="                                                ~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="31"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfWeek`"
+        errorLine1="                    val currentDay = currentDate.dayOfWeek"
+        errorLine2="                                                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="35"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.DayOfWeek#getValue`"
+        errorLine1="                    (targetDay.value - currentDay.value + 7) % 7"
+        errorLine2="                               ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="37"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.DayOfWeek#getValue`"
+        errorLine1="                    (targetDay.value - currentDay.value + 7) % 7"
+        errorLine2="                                                  ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="37"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusDays`"
+        errorLine1="                currentDate.plusWeeks(weeksToAdd.toLong()).plusDays(daysToAdd.toLong())"
+        errorLine2="                                                           ~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="39"
+            column="60"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusWeeks`"
+        errorLine1="                currentDate.plusWeeks(weeksToAdd.toLong()).plusDays(daysToAdd.toLong())"
+        errorLine2="                            ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="39"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusMonths`"
+        errorLine1="                    val nextMonth = currentDate.plusMonths(rule.interval.toLong())"
+        errorLine2="                                                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="44"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#lengthOfMonth`"
+        errorLine1="                    val targetDay = rule.dayOfMonth.coerceAtMost(nextMonth.lengthOfMonth())"
+        errorLine2="                                                                           ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="45"
+            column="76"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withDayOfMonth`"
+        errorLine1="                    nextMonth.withDayOfMonth(targetDay)"
+        errorLine2="                              ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="46"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusMonths`"
+        errorLine1="                    val nextMonth = currentDate.plusMonths(rule.interval.toLong())"
+        errorLine2="                                                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="49"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfMonth`"
+        errorLine1="                    val targetDay = currentDate.dayOfMonth.coerceAtMost(nextMonth.lengthOfMonth())"
+        errorLine2="                                                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="50"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#lengthOfMonth`"
+        errorLine1="                    val targetDay = currentDate.dayOfMonth.coerceAtMost(nextMonth.lengthOfMonth())"
+        errorLine2="                                                                                  ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="50"
+            column="83"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withDayOfMonth`"
+        errorLine1="                    nextMonth.withDayOfMonth(targetDay)"
+        errorLine2="                              ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="51"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusYears`"
+        errorLine1="                    val nextYear = currentDate.plusYears(rule.interval.toLong())"
+        errorLine2="                                               ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="57"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Month#of`"
+        errorLine1="                    val targetMonth = Month.of(rule.monthOfYear)"
+        errorLine2="                                            ~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="58"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#lengthOfMonth`"
+        errorLine1="                        nextYear.withMonth(targetMonth.value).lengthOfMonth()"
+        errorLine2="                                                              ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="60"
+            column="63"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withMonth`"
+        errorLine1="                        nextYear.withMonth(targetMonth.value).lengthOfMonth()"
+        errorLine2="                                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="60"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Month#getValue`"
+        errorLine1="                        nextYear.withMonth(targetMonth.value).lengthOfMonth()"
+        errorLine2="                                                       ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="60"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withDayOfMonth`"
+        errorLine1="                    nextYear.withMonth(targetMonth.value).withDayOfMonth(targetDay)"
+        errorLine2="                                                          ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="62"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withMonth`"
+        errorLine1="                    nextYear.withMonth(targetMonth.value).withDayOfMonth(targetDay)"
+        errorLine2="                             ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="62"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Month#getValue`"
+        errorLine1="                    nextYear.withMonth(targetMonth.value).withDayOfMonth(targetDay)"
+        errorLine2="                                                   ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="62"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusYears`"
+        errorLine1="                    val nextYear = currentDate.plusYears(rule.interval.toLong())"
+        errorLine2="                                               ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="65"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getMonth`"
+        errorLine1="                    val targetMonth = currentDate.month"
+        errorLine2="                                                  ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="66"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfMonth`"
+        errorLine1="                    val targetDay = currentDate.dayOfMonth.coerceAtMost("
+        errorLine2="                                                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="67"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#lengthOfMonth`"
+        errorLine1="                        nextYear.withMonth(targetMonth.value).lengthOfMonth()"
+        errorLine2="                                                              ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="68"
+            column="63"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withMonth`"
+        errorLine1="                        nextYear.withMonth(targetMonth.value).lengthOfMonth()"
+        errorLine2="                                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="68"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Month#getValue`"
+        errorLine1="                        nextYear.withMonth(targetMonth.value).lengthOfMonth()"
+        errorLine2="                                                       ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="68"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withDayOfMonth`"
+        errorLine1="                    nextYear.withMonth(targetMonth.value).withDayOfMonth(targetDay)"
+        errorLine2="                                                          ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="70"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withMonth`"
+        errorLine1="                    nextYear.withMonth(targetMonth.value).withDayOfMonth(targetDay)"
+        errorLine2="                             ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="70"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Month#getValue`"
+        errorLine1="                    nextYear.withMonth(targetMonth.value).withDayOfMonth(targetDay)"
+        errorLine2="                                                   ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="70"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#MONDAY`"
+        errorLine1="            DayOfWeek.MONDAY -> java.time.DayOfWeek.MONDAY"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="78"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#TUESDAY`"
+        errorLine1="            DayOfWeek.TUESDAY -> java.time.DayOfWeek.TUESDAY"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="79"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#WEDNESDAY`"
+        errorLine1="            DayOfWeek.WEDNESDAY -> java.time.DayOfWeek.WEDNESDAY"
+        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="80"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#THURSDAY`"
+        errorLine1="            DayOfWeek.THURSDAY -> java.time.DayOfWeek.THURSDAY"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="81"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#FRIDAY`"
+        errorLine1="            DayOfWeek.FRIDAY -> java.time.DayOfWeek.FRIDAY"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="82"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#SATURDAY`"
+        errorLine1="            DayOfWeek.SATURDAY -> java.time.DayOfWeek.SATURDAY"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="83"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#SUNDAY`"
+        errorLine1="            DayOfWeek.SUNDAY -> java.time.DayOfWeek.SUNDAY"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="84"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfMonth`"
+        errorLine1="        return if (date.month == Month.FEBRUARY &amp;&amp; date.dayOfMonth == 29) {"
+        errorLine2="                                                        ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="89"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getMonth`"
+        errorLine1="        return if (date.month == Month.FEBRUARY &amp;&amp; date.dayOfMonth == 29) {"
+        errorLine2="                        ~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="89"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.Month#FEBRUARY`"
+        errorLine1="        return if (date.month == Month.FEBRUARY &amp;&amp; date.dayOfMonth == 29) {"
+        errorLine2="                                 ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="89"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#isLeapYear`"
+        errorLine1="            date.withDayOfMonth(28).takeIf { !it.isLeapYear } "
+        errorLine2="                                                 ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="90"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withDayOfMonth`"
+        errorLine1="            date.withDayOfMonth(28).takeIf { !it.isLeapYear } "
+        errorLine2="                 ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="90"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusMonths`"
+        errorLine1="                ?: date.withDayOfMonth(1).plusMonths(1)"
+        errorLine2="                                          ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="91"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#withDayOfMonth`"
+        errorLine1="                ?: date.withDayOfMonth(1).plusMonths(1)"
+        errorLine2="                        ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="91"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusMonths`"
+        errorLine1="                currentDate.plusMonths(rule.interval.toLong())"
+        errorLine2="                            ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="104"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#with`"
+        errorLine1="                    .with(TemporalAdjusters.lastDayOfMonth())"
+        errorLine2="                     ~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="105"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.TemporalAdjusters#lastDayOfMonth`"
+        errorLine1="                    .with(TemporalAdjusters.lastDayOfMonth())"
+        errorLine2="                                            ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="105"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusMonths`"
+        errorLine1="                val lastDay = currentDate.plusMonths(rule.interval.toLong())"
+        errorLine2="                                          ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="108"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#with`"
+        errorLine1="                    .with(TemporalAdjusters.lastDayOfMonth())"
+        errorLine2="                     ~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="109"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.temporal.TemporalAdjusters#lastDayOfMonth`"
+        errorLine1="                    .with(TemporalAdjusters.lastDayOfMonth())"
+        errorLine2="                                            ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="109"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfWeek`"
+        errorLine1="                if (lastDay.dayOfWeek == java.time.DayOfWeek.SATURDAY) {"
+        errorLine2="                            ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="110"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#SATURDAY`"
+        errorLine1="                if (lastDay.dayOfWeek == java.time.DayOfWeek.SATURDAY) {"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="110"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#minusDays`"
+        errorLine1="                    lastDay.minusDays(1)"
+        errorLine2="                            ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="111"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfWeek`"
+        errorLine1="                } else if (lastDay.dayOfWeek == java.time.DayOfWeek.SUNDAY) {"
+        errorLine2="                                   ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="112"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#SUNDAY`"
+        errorLine1="                } else if (lastDay.dayOfWeek == java.time.DayOfWeek.SUNDAY) {"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="112"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#minusDays`"
+        errorLine1="                    lastDay.minusDays(2)"
+        errorLine2="                            ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="113"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusDays`"
+        errorLine1="                var nextDate = currentDate.plusDays(1)"
+        errorLine2="                                           ~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="119"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfWeek`"
+        errorLine1="                while (nextDate.dayOfWeek == java.time.DayOfWeek.SATURDAY || "
+        errorLine2="                                ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="120"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#SATURDAY`"
+        errorLine1="                while (nextDate.dayOfWeek == java.time.DayOfWeek.SATURDAY || "
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="120"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#getDayOfWeek`"
+        errorLine1="                       nextDate.dayOfWeek == java.time.DayOfWeek.SUNDAY) {"
+        errorLine2="                                ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="121"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.DayOfWeek#SUNDAY`"
+        errorLine1="                       nextDate.dayOfWeek == java.time.DayOfWeek.SUNDAY) {"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="121"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusDays`"
+        errorLine1="                    nextDate = nextDate.plusDays(1)"
+        errorLine2="                                        ~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="122"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.LocalDate#plusMonths`"
+        errorLine1="                currentDate.plusMonths(rule.interval.toLong())"
+        errorLine2="                            ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/recurrence/RecurrenceEngine.kt"
+            line="128"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#now`"
+        errorLine1="            val endTime = Instant.now().plus(rollingWindowDays.toLong(), java.time.temporal.ChronoUnit.DAYS)"
+        errorLine2="                                  ~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="52"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#plus`"
+        errorLine1="            val endTime = Instant.now().plus(rollingWindowDays.toLong(), java.time.temporal.ChronoUnit.DAYS)"
+        errorLine2="                                        ~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="52"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Field requires API level 26 (current min is 24): `java.time.temporal.ChronoUnit#DAYS`"
+        errorLine1="            val endTime = Instant.now().plus(rollingWindowDays.toLong(), java.time.temporal.ChronoUnit.DAYS)"
+        errorLine2="                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="52"
+            column="74"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Implicit cast from `ChronoUnit` to `TemporalUnit` requires API level 26 (current min is 24)"
+        errorLine1="            val endTime = Instant.now().plus(rollingWindowDays.toLong(), java.time.temporal.ChronoUnit.DAYS)"
+        errorLine2="                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="52"
+            column="74"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#atZone`"
+        errorLine1="                startTime.atZone(ZoneId.systemDefault()).toLocalDate(),"
+        errorLine2="                          ~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="54"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.ZoneId#systemDefault`"
+        errorLine1="                startTime.atZone(ZoneId.systemDefault()).toLocalDate(),"
+        errorLine2="                                        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="54"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.ZonedDateTime#toLocalDate`"
+        errorLine1="                startTime.atZone(ZoneId.systemDefault()).toLocalDate(),"
+        errorLine2="                                                         ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="54"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#atZone`"
+        errorLine1="                startTime.atZone(ZoneId.systemDefault()).toLocalTime()"
+        errorLine2="                          ~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="57"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.ZoneId#systemDefault`"
+        errorLine1="                startTime.atZone(ZoneId.systemDefault()).toLocalTime()"
+        errorLine2="                                        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="57"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.ZonedDateTime#toLocalTime`"
+        errorLine1="                startTime.atZone(ZoneId.systemDefault()).toLocalTime()"
+        errorLine2="                                                         ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="57"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#isBefore`"
+        errorLine1="                if (occurrence.toInstant().isBefore(endTime)) {"
+        errorLine2="                                           ~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="61"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.chrono.ChronoZonedDateTime#toInstant`"
+        errorLine1="                if (occurrence.toInstant().isBefore(endTime)) {"
+        errorLine2="                               ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="61"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.chrono.ChronoZonedDateTime#toInstant`"
+        errorLine1="                        occurrence.toInstant(),"
+        errorLine2="                                   ~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/domain/scheduler/SchedulerAlgorithm.kt"
+            line="63"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 24): `java.time.Instant#toEpochMilli`"
+        errorLine1="        val triggerTime = instance.scheduledAt.toEpochMilli()"
+        errorLine2="                                               ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/scheduler/TideScheduler.kt"
+            line="33"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 31 (current min is 24): `android.app.AlarmManager#canScheduleExactAlarms`"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &amp;&amp; alarmManager.canScheduleExactAlarms()) {"
+        errorLine2="                                                                           ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/scheduler/TideScheduler.kt"
+            line="35"
+            column="76"/>
+    </issue>
+
+    <issue
+        id="RedundantLabel"
+        message="Redundant label can be removed"
+        errorLine1="            android:label=&quot;@string/app_name&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="22"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="AndroidGradlePluginVersion"
+        message="A newer version of com.android.application than 8.8.0 is available: 9.0.1. (There is also a newer version of 8.8.𝑥 available, if upgrading to 9.0.1 is difficult: 8.8.2)"
+        errorLine1="agp = &quot;8.8.0&quot;"
+        errorLine2="      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="2"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="AndroidGradlePluginVersion"
+        message="A newer version of com.android.application than 8.8.0 is available: 9.0.1. (There is also a newer version of 8.8.𝑥 available, if upgrading to 9.0.1 is difficult: 8.8.2)"
+        errorLine1="agp = &quot;8.8.0&quot;"
+        errorLine2="      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="2"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="AndroidGradlePluginVersion"
+        message="A newer version of com.android.application than 8.8.0 is available: 9.0.1. (There is also a newer version of 8.8.𝑥 available, if upgrading to 9.0.1 is difficult: 8.8.2)"
+        errorLine1="agp = &quot;8.8.0&quot;"
+        errorLine2="      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="2"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.17.0"
+        errorLine1="coreKtx = &quot;1.15.0&quot;"
+        errorLine2="          ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="3"
+            column="11"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.17.0"
+        errorLine1="coreKtx = &quot;1.15.0&quot;"
+        errorLine2="          ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="3"
+            column="11"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.17.0"
+        errorLine1="coreKtx = &quot;1.15.0&quot;"
+        errorLine2="          ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="3"
+            column="11"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0"
+        errorLine1="junitVersion = &quot;1.2.1&quot;"
+        errorLine2="               ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="5"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0"
+        errorLine1="junitVersion = &quot;1.2.1&quot;"
+        errorLine2="               ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="5"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.ext:junit than 1.2.1 is available: 1.3.0"
+        errorLine1="junitVersion = &quot;1.2.1&quot;"
+        errorLine2="               ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="5"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.espresso:espresso-core than 3.6.1 is available: 3.7.0"
+        errorLine1="espressoCore = &quot;3.6.1&quot;"
+        errorLine2="               ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="6"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.espresso:espresso-core than 3.6.1 is available: 3.7.0"
+        errorLine1="espressoCore = &quot;3.6.1&quot;"
+        errorLine2="               ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="6"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.espresso:espresso-core than 3.6.1 is available: 3.7.0"
+        errorLine1="espressoCore = &quot;3.6.1&quot;"
+        errorLine2="               ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="6"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-ktx than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-ktx than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-ktx than 2.8.7 is available: 2.10.0"
+        errorLine1="lifecycleRuntimeKtx = &quot;2.8.7&quot;"
+        errorLine2="                      ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="7"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.10.0 is available: 1.12.4"
+        errorLine1="activityCompose = &quot;1.10.0&quot;"
+        errorLine2="                  ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="8"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.10.0 is available: 1.12.4"
+        errorLine1="activityCompose = &quot;1.10.0&quot;"
+        errorLine2="                  ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="8"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.10.0 is available: 1.12.4"
+        errorLine1="activityCompose = &quot;1.10.0&quot;"
+        errorLine2="                  ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="8"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlin.android than 2.0.21 is available: 2.3.10"
+        errorLine1="kotlin = &quot;2.0.21&quot;"
+        errorLine2="         ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="9"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlin.android than 2.0.21 is available: 2.3.10"
+        errorLine1="kotlin = &quot;2.0.21&quot;"
+        errorLine2="         ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="9"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlin.android than 2.0.21 is available: 2.3.10"
+        errorLine1="kotlin = &quot;2.0.21&quot;"
+        errorLine2="         ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="9"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.0.21 is available: 2.3.10"
+        errorLine1="kotlin = &quot;2.0.21&quot;"
+        errorLine2="         ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="9"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.0.21 is available: 2.3.10"
+        errorLine1="kotlin = &quot;2.0.21&quot;"
+        errorLine2="         ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="9"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.0.21 is available: 2.3.10"
+        errorLine1="kotlin = &quot;2.0.21&quot;"
+        errorLine2="         ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="9"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.02.00 is available: 2026.02.00"
+        errorLine1="composeBom = &quot;2025.02.00&quot;"
+        errorLine2="             ~~~~~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="11"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.02.00 is available: 2026.02.00"
+        errorLine1="composeBom = &quot;2025.02.00&quot;"
+        errorLine2="             ~~~~~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="11"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.02.00 is available: 2026.02.00"
+        errorLine1="composeBom = &quot;2025.02.00&quot;"
+        errorLine2="             ~~~~~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="11"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.navigation:navigation-compose than 2.8.7 is available: 2.9.7"
+        errorLine1="navigation = &quot;2.8.7&quot;"
+        errorLine2="             ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="12"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.navigation:navigation-compose than 2.8.7 is available: 2.9.7"
+        errorLine1="navigation = &quot;2.8.7&quot;"
+        errorLine2="             ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="12"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.navigation:navigation-compose than 2.8.7 is available: 2.9.7"
+        errorLine1="navigation = &quot;2.8.7&quot;"
+        errorLine2="             ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="12"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-compiler than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-compiler than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-compiler than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-ktx than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-ktx than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-ktx than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-runtime than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-runtime than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.room:room-runtime than 2.6.1 is available: 2.8.4"
+        errorLine1="room = &quot;2.6.1&quot;"
+        errorLine2="       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="13"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.work:work-runtime-ktx than 2.10.0 is available: 2.11.1"
+        errorLine1="work = &quot;2.10.0&quot;"
+        errorLine2="       ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="14"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.work:work-runtime-ktx than 2.10.0 is available: 2.11.1"
+        errorLine1="work = &quot;2.10.0&quot;"
+        errorLine2="       ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="14"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.work:work-runtime-ktx than 2.10.0 is available: 2.11.1"
+        errorLine1="work = &quot;2.10.0&quot;"
+        errorLine2="       ~~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="14"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.datastore:datastore-preferences than 1.1.2 is available: 1.2.0"
+        errorLine1="datastore = &quot;1.1.2&quot;"
+        errorLine2="            ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="15"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.datastore:datastore-preferences than 1.1.2 is available: 1.2.0"
+        errorLine1="datastore = &quot;1.1.2&quot;"
+        errorLine2="            ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="15"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.datastore:datastore-preferences than 1.1.2 is available: 1.2.0"
+        errorLine1="datastore = &quot;1.1.2&quot;"
+        errorLine2="            ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="15"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-splashscreen than 1.0.1 is available: 1.2.0"
+        errorLine1="coreSplashscreen = &quot;1.0.1&quot;"
+        errorLine2="                   ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="16"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-splashscreen than 1.0.1 is available: 1.2.0"
+        errorLine1="coreSplashscreen = &quot;1.0.1&quot;"
+        errorLine2="                   ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="16"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-splashscreen than 1.0.1 is available: 1.2.0"
+        errorLine1="coreSplashscreen = &quot;1.0.1&quot;"
+        errorLine2="                   ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="16"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.6.3 is available: 1.8.1"
+        errorLine1="kotlinxSerialization = &quot;1.6.3&quot;"
+        errorLine2="                       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="19"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.6.3 is available: 1.8.1"
+        errorLine1="kotlinxSerialization = &quot;1.6.3&quot;"
+        errorLine2="                       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="19"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.6.3 is available: 1.8.1"
+        errorLine1="kotlinxSerialization = &quot;1.6.3&quot;"
+        errorLine2="                       ~~~~~~~">
+        <location
+            file="$HOME/Documents/projects/Tide/gradle/libs.versions.toml"
+            line="19"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="RestrictedApi"
+        message="ColorProviderKt.ColorProvider can only be called from within the same library group (referenced groupId=`androidx.glance` from groupId=`Tide`)"
+        errorLine1="                        color = ColorProvider(R.color.purple_500),"
+        errorLine2="                                ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/widgets/TideWidget.kt"
+            line="36"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="RestrictedApi"
+        message="ColorProviderKt.ColorProvider can only be called from within the same library group (referenced groupId=`androidx.glance` from groupId=`Tide`)"
+        errorLine1="                        color = ColorProvider(R.color.purple_500)"
+        errorLine2="                                ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/widgets/TideWidget.kt"
+            line="49"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 24"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &amp;&amp; alarmManager.canScheduleExactAlarms()) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/example/tide/scheduler/TideScheduler.kt"
+            line="35"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.purple_200` appears to be unused"
+        errorLine1="    &lt;color name=&quot;purple_200&quot;>#FFBB86FC&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="3"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.purple_700` appears to be unused"
+        errorLine1="    &lt;color name=&quot;purple_700&quot;>#FF3700B3&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="5"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.teal_200` appears to be unused"
+        errorLine1="    &lt;color name=&quot;teal_200&quot;>#FF03DAC5&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="6"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.teal_700` appears to be unused"
+        errorLine1="    &lt;color name=&quot;teal_700&quot;>#FF018786&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="7"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.black` appears to be unused"
+        errorLine1="    &lt;color name=&quot;black&quot;>#FF000000&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="8"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.white` appears to be unused"
+        errorLine1="    &lt;color name=&quot;white&quot;>#FFFFFFFF&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="9"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.action_open` appears to be unused"
+        errorLine1="    &lt;string name=&quot;action_open&quot;>Open&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="16"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.reliability_exact_alarms_granted` appears to be unused"
+        errorLine1="    &lt;string name=&quot;reliability_exact_alarms_granted&quot;>Exact alarms: Enabled&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="20"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.reliability_notifications_granted` appears to be unused"
+        errorLine1="    &lt;string name=&quot;reliability_notifications_granted&quot;>Notifications: Enabled&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="22"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.permission_notification_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;permission_notification_title&quot;>Notification Permission Required&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="30"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.permission_notification_message` appears to be unused"
+        errorLine1="    &lt;string name=&quot;permission_notification_message&quot;>Tide needs notification permission to show reminders&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="31"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.permission_notification_denied` appears to be unused"
+        errorLine1="    &lt;string name=&quot;permission_notification_denied&quot;>Notifications are disabled. Enable in settings to receive reminders.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="32"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.quick_add` appears to be unused"
+        errorLine1="    &lt;string name=&quot;quick_add&quot;>Quick Add&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="40"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Tide Reminders&quot;, should use `@string` resource"
+        errorLine1="        android:text=&quot;Tide Reminders&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_layout.xml"
+            line="12"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Reminder 1&quot;, should use `@string` resource"
+        errorLine1="        android:text=&quot;Reminder 1&quot;/>"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_layout.xml"
+            line="21"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Reminder 2&quot;, should use `@string` resource"
+        errorLine1="        android:text=&quot;Reminder 2&quot;/>"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_layout.xml"
+            line="28"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Reminder 3&quot;, should use `@string` resource"
+        errorLine1="        android:text=&quot;Reminder 3&quot;/>"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_layout.xml"
+            line="35"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;+ Add Reminder&quot;, should use `@string` resource"
+        errorLine1="        android:text=&quot;+ Add Reminder&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/widget_layout.xml"
+            line="42"
+            column="9"/>
+    </issue>
+
+</issues>
