@@ -14,21 +14,41 @@ data class ResolvedCadence(
     val customOffsets: List<Long>?
 )
 
-suspend fun resolveCadence(
-    appSettings: AppSettings,
+data class CadenceSettingsSnapshot(
+    val defaultOneShotCadence: String,
+    val defaultMonthlyCadence: String,
+    val defaultYearlyCadence: String,
+    val customOneShotCadenceOffsets: String,
+    val customMonthlyCadenceOffsets: String,
+    val customYearlyCadenceOffsets: String
+)
+
+suspend fun loadCadenceSettings(appSettings: AppSettings): CadenceSettingsSnapshot {
+    return CadenceSettingsSnapshot(
+        defaultOneShotCadence = appSettings.defaultOneShotCadence.first(),
+        defaultMonthlyCadence = appSettings.defaultMonthlyCadence.first(),
+        defaultYearlyCadence = appSettings.defaultYearlyCadence.first(),
+        customOneShotCadenceOffsets = appSettings.customOneShotCadenceOffsets.first(),
+        customMonthlyCadenceOffsets = appSettings.customMonthlyCadenceOffsets.first(),
+        customYearlyCadenceOffsets = appSettings.customYearlyCadenceOffsets.first()
+    )
+}
+
+fun resolveCadence(
+    settings: CadenceSettingsSnapshot,
     reminder: ReminderEntity,
     schedule: ScheduleEntity?
 ): ResolvedCadence {
     val cadenceRaw = when {
-        reminder.type == ReminderType.ONE_SHOT -> appSettings.defaultOneShotCadence.first()
-        schedule?.recurrenceRule?.unit == RecurrenceUnit.YEARLY -> appSettings.defaultYearlyCadence.first()
-        else -> appSettings.defaultMonthlyCadence.first()
+        reminder.type == ReminderType.ONE_SHOT -> settings.defaultOneShotCadence
+        schedule?.recurrenceRule?.unit == RecurrenceUnit.YEARLY -> settings.defaultYearlyCadence
+        else -> settings.defaultMonthlyCadence
     }.trim()
 
     val customRaw = when {
-        reminder.type == ReminderType.ONE_SHOT -> appSettings.customOneShotCadenceOffsets.first()
-        schedule?.recurrenceRule?.unit == RecurrenceUnit.YEARLY -> appSettings.customYearlyCadenceOffsets.first()
-        else -> appSettings.customMonthlyCadenceOffsets.first()
+        reminder.type == ReminderType.ONE_SHOT -> settings.customOneShotCadenceOffsets
+        schedule?.recurrenceRule?.unit == RecurrenceUnit.YEARLY -> settings.customYearlyCadenceOffsets
+        else -> settings.customMonthlyCadenceOffsets
     }
 
     val presetType = when (cadenceRaw.lowercase()) {

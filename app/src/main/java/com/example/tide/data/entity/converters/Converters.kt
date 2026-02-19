@@ -6,7 +6,9 @@ import com.example.tide.data.entity.DayOfWeek
 import com.example.tide.data.entity.RecurrenceRule
 import com.example.tide.data.entity.RecurrenceUnit
 import com.example.tide.data.entity.ReminderPriority
+import com.example.tide.data.entity.QuickActionType
 import com.example.tide.data.entity.ReminderType
+import com.example.tide.data.entity.ReminderSound
 import com.example.tide.data.entity.TimezonePolicy
 import java.time.Instant
 import java.time.LocalTime
@@ -25,6 +27,34 @@ class ReminderPriorityConverter {
     
     @TypeConverter
     fun toReminderPriority(value: String): ReminderPriority = ReminderPriority.valueOf(value)
+}
+
+class ReminderSoundConverter {
+    @TypeConverter
+    fun fromReminderSound(value: ReminderSound?): String? = value?.name
+
+    @TypeConverter
+    fun toReminderSound(value: String?): ReminderSound? {
+        val normalized = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return runCatching { ReminderSound.valueOf(normalized) }.getOrNull()
+    }
+}
+
+class QuickActionTypeConverter {
+    @TypeConverter
+    fun fromQuickActionType(value: QuickActionType?): String? = value?.name
+
+    @TypeConverter
+    fun toQuickActionType(value: String?): QuickActionType? {
+        val normalized = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val canonical = when (normalized.uppercase()) {
+            "OPEN_URL" -> QuickActionType.URL.name
+            "CALL" -> QuickActionType.PHONE_DIAL.name
+            "OPEN_APP" -> QuickActionType.OPEN_APP_PACKAGE.name
+            else -> normalized
+        }
+        return runCatching { QuickActionType.valueOf(canonical) }.getOrNull()
+    }
 }
 
 class TimezonePolicyConverter {

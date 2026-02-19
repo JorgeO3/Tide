@@ -1,8 +1,8 @@
 package com.example.tide.scheduler.workers
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.core.app.NotificationManagerCompat
-import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -20,6 +20,7 @@ import com.example.tide.scheduler.TideScheduler
 import com.example.tide.settings.AppSettings
 import com.example.tide.settings.QuietHoursPolicy
 import com.example.tide.settings.dataStore
+import com.example.tide.widgets.TideWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -46,9 +47,15 @@ class NotificationActionWorker(
             val notificationManager = NotificationManagerCompat.from(applicationContext)
             val normalizedAction = action.uppercase()
             val reminder = database.reminderDao().getByIdSync(reminderId)
+            val instance = database.scheduledInstanceDao().getByInstanceIdSync(instanceId)
+            var shouldRefreshWidget = false
 
             when (normalizedAction) {
                 "DONE" -> {
+                    if (NotificationActionPolicy.shouldIgnoreDone(instance?.status)) {
+                        notificationManager.cancel(instanceId.hashCode())
+                        return@withContext Result.success()
+                    }
                     database.scheduledInstanceDao().updateStatus(instanceId, InstanceStatus.DONE)
                     scheduler.cancelAlarm(instanceId)
                     database.alarmMapDao().deleteByInstanceId(instanceId)
@@ -73,9 +80,14 @@ class NotificationActionWorker(
                         )
                     )
                     enqueueReconcile(reminderId)
+                    shouldRefreshWidget = true
                 }
 
                 "SNOOZE" -> {
+                    if (NotificationActionPolicy.shouldIgnoreSnooze(instance?.status)) {
+                        notificationManager.cancel(instanceId.hashCode())
+                        return@withContext Result.success()
+                    }
                     database.scheduledInstanceDao().updateStatus(instanceId, InstanceStatus.SNOOZED)
                     scheduler.cancelAlarm(instanceId)
                     database.alarmMapDao().deleteByInstanceId(instanceId)
@@ -104,7 +116,7 @@ class NotificationActionWorker(
                     }
 
                     val snoozeInstance = ScheduledInstanceEntity(
-                        instanceId = UUID.randomUUID().toString(),
+                        instanceId = NotificationActionPolicy.snoozeInstanceId(instanceId),
                         reminderId = reminderId,
                         scheduledAt = snoozeAt,
                         kind = InstanceKind.FOLLOW_UP,
@@ -124,6 +136,7 @@ class NotificationActionWorker(
                         )
                     )
                     enqueueReconcile(reminderId)
+                    shouldRefreshWidget = true
                 }
 
                 "OPEN" -> {
@@ -140,6 +153,10 @@ class NotificationActionWorker(
                 }
 
                 else -> return@withContext Result.failure()
+            }
+
+            if (shouldRefreshWidget) {
+                TideWidget().updateAll(applicationContext)
             }
 
             Result.success()
@@ -171,10 +188,25 @@ class NotificationActionWorker(
     }
 
     private fun enqueueReconcile(reminderId: String) {
-        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
-            "tide_reconcile_after_action_$reminderId",
-            ExistingWorkPolicy.REPLACE,
-            ReconciliationWorker.createRequest()
-        )
+        @Suppress("UNUSED_PARAMETER")
+        val ignored = reminderId
+        ReconcileEnqueuer.enqueue(WorkManager.getInstance(applicationContext))
+    }
+}
+
+internal object NotificationActionPolicy {
+    fun shouldIgnoreDone(status: InstanceStatus?): Boolean {
+        return status == null || status == InstanceStatus.DONE || status == InstanceStatus.CANCELED
+    }
+
+    fun shouldIgnoreSnooze(status: InstanceStatus?): Boolean {
+        return status == null ||
+            status == InstanceStatus.DONE ||
+            status == InstanceStatus.CANCELED ||
+            status == InstanceStatus.SNOOZED
+    }
+
+    fun snoozeInstanceId(instanceId: String): String {
+        return UUID.nameUUIDFromBytes("snooze:$instanceId".toByteArray()).toString()
     }
 }

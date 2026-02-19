@@ -25,6 +25,7 @@ object TideServiceLocator {
                     context = context.applicationContext,
                     database = db,
                     reminderDao = db.reminderDao(),
+                    checklistItemDao = db.checklistItemDao(),
                     scheduleDao = db.scheduleDao(),
                     templateDao = db.templateDao(),
                     scheduledInstanceDao = db.scheduledInstanceDao(),

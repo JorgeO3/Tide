@@ -1,10 +1,17 @@
 package com.example.tide.data.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.Instant
 
-@Entity(tableName = "event_logs")
+@Entity(
+    tableName = "event_logs",
+    indices = [
+        Index(value = ["timestamp"]),
+        Index(value = ["reminderId", "eventType", "timestamp"])
+    ]
+)
 data class EventLogEntity(
     @PrimaryKey val id: String,
     val timestamp: Instant,

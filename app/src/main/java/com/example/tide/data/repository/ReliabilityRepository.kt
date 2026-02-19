@@ -31,6 +31,7 @@ class ReliabilityRepository(private val context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channels = listOf(
             TideNotificationManager.CHANNEL_REMINDERS_NORMAL,
+            TideNotificationManager.CHANNEL_REMINDERS_IMPORTANT_SOFT,
             TideNotificationManager.CHANNEL_REMINDERS_IMPORTANT,
             TideNotificationManager.CHANNEL_QUIET
         )

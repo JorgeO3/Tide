@@ -6,6 +6,23 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val releaseStoreFilePath = providers.gradleProperty("TIDE_RELEASE_STORE_FILE")
+    .orElse(providers.environmentVariable("TIDE_RELEASE_STORE_FILE"))
+    .orNull
+val releaseStorePassword = providers.gradleProperty("TIDE_RELEASE_STORE_PASSWORD")
+    .orElse(providers.environmentVariable("TIDE_RELEASE_STORE_PASSWORD"))
+    .orNull
+val releaseKeyAlias = providers.gradleProperty("TIDE_RELEASE_KEY_ALIAS")
+    .orElse(providers.environmentVariable("TIDE_RELEASE_KEY_ALIAS"))
+    .orNull
+val releaseKeyPassword = providers.gradleProperty("TIDE_RELEASE_KEY_PASSWORD")
+    .orElse(providers.environmentVariable("TIDE_RELEASE_KEY_PASSWORD"))
+    .orNull
+val hasReleaseSigningCredentials = !releaseStoreFilePath.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 android {
     namespace = "com.example.tide"
     compileSdk = 36
@@ -20,14 +37,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigningCredentials) {
+            create("release") {
+                storeFile = file(requireNotNull(releaseStoreFilePath))
+                storePassword = requireNotNull(releaseStorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
         }
         create("benchmark") {
             initWith(getByName("release"))
@@ -53,9 +82,45 @@ android {
     buildFeatures {
         compose = true
     }
-    
-    lint {
-        baseline = file("lint-baseline.xml")
+
+    sourceSets {
+        getByName("androidTest") {
+            assets.setSrcDirs(listOf("$projectDir/schemas"))
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/LICENSE.md",
+                "META-INF/LICENSE-notice.md"
+            )
+        }
+    }
+}
+
+tasks.configureEach {
+    val lowerName = name.lowercase()
+    val requiresReleaseSigning = lowerName.contains("release") && (
+        lowerName.startsWith("assemble") ||
+            lowerName.startsWith("bundle") ||
+            lowerName.startsWith("package") ||
+            lowerName.startsWith("sign")
+        )
+
+    if (requiresReleaseSigning) {
+        doFirst {
+            if (!hasReleaseSigningCredentials) {
+                throw GradleException(
+                    "Release signing credentials are required. Set TIDE_RELEASE_STORE_FILE, " +
+                        "TIDE_RELEASE_STORE_PASSWORD, TIDE_RELEASE_KEY_ALIAS and TIDE_RELEASE_KEY_PASSWORD."
+                )
+            }
+            val storePath = requireNotNull(releaseStoreFilePath)
+            if (!file(storePath).exists()) {
+                throw GradleException("Release keystore file does not exist: $storePath")
+            }
+        }
     }
 }
 
@@ -73,6 +138,7 @@ ksp {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.splashscreen)
 
     // Core library desugaring

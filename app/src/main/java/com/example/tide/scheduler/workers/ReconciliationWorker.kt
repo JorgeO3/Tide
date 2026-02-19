@@ -1,10 +1,12 @@
 package com.example.tide.scheduler.workers
 
 import android.content.Context
+import androidx.room.withTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkerParameters
 import com.example.tide.data.TideDatabase
+import com.example.tide.data.entity.AlarmMapEntity
 import com.example.tide.data.entity.EventLogEntity
 import com.example.tide.data.entity.EventType
 import com.example.tide.data.entity.InstanceStatus
@@ -36,19 +38,23 @@ class ReconciliationWorker(
             )
 
             val rollingWindowDays = appSettings.rollingWindowDays.first()
+            val cadenceSettings = loadCadenceSettings(appSettings)
             val windowEnd = Instant.now().plus(rollingWindowDays.toLong(), ChronoUnit.DAYS)
             // Get all enabled reminders
             val reminders = database.reminderDao().getAllRemindersSync()
+            val schedulesByReminderId = database.scheduleDao()
+                .getAllSync()
+                .associateBy { it.reminderId }
 
             // Generate desired instances
             val desiredInstances = mutableListOf<ScheduledInstanceEntity>()
 
             reminders.forEach { reminder ->
-                val schedule = database.scheduleDao().getByReminderIdSync(reminder.id)
+                val schedule = schedulesByReminderId[reminder.id]
 
                 if (reminder.enabled) {
                     val cadence = resolveCadence(
-                        appSettings = appSettings,
+                        settings = cadenceSettings,
                         reminder = reminder,
                         schedule = schedule
                     )
@@ -67,32 +73,62 @@ class ReconciliationWorker(
 
             // Get current instances
             val currentInstances = database.scheduledInstanceDao().getScheduledUpToSync(windowEnd)
+            val currentInstancesById = currentInstances.associateBy { it.instanceId }
 
             // Diff and apply changes
             val diffResult = algorithm.diffScheduledInstances(currentInstances, desiredInstances)
+            val stagedAlarmMaps = mutableMapOf<String, AlarmMapEntity>()
+            val preCommitScheduledIds = mutableListOf<String>()
+            val updatedInstanceIds = diffResult.toUpdate.map { it.instanceId }
+
+            try {
+                (diffResult.toSchedule + diffResult.toUpdate).forEach { instance ->
+                    val alarmMap = scheduler.scheduleAlarm(instance)
+                    stagedAlarmMaps[instance.instanceId] = alarmMap
+                    preCommitScheduledIds.add(instance.instanceId)
+                }
+
+                database.withTransaction {
+                    diffResult.toCancel.forEach { instance ->
+                        database.scheduledInstanceDao().updateStatus(instance.instanceId, InstanceStatus.CANCELED)
+                        database.alarmMapDao().deleteByInstanceId(instance.instanceId)
+                    }
+
+                    diffResult.toSchedule.forEach { instance ->
+                        val alarmMap = requireNotNull(stagedAlarmMaps[instance.instanceId]) {
+                            "Missing staged alarm map for scheduled instance ${instance.instanceId}"
+                        }
+                        database.scheduledInstanceDao().insert(instance)
+                        database.alarmMapDao().insert(alarmMap)
+                    }
+
+                    diffResult.toUpdate.forEach { instance ->
+                        val alarmMap = requireNotNull(stagedAlarmMaps[instance.instanceId]) {
+                            "Missing staged alarm map for updated instance ${instance.instanceId}"
+                        }
+                        database.scheduledInstanceDao().update(instance)
+                        database.alarmMapDao().deleteByInstanceId(instance.instanceId)
+                        database.alarmMapDao().insert(alarmMap)
+                    }
+                }
+            } catch (e: Exception) {
+                AlarmRuntimeRecovery.rollbackForReconciliationFailure(
+                    preCommitScheduledIds = preCommitScheduledIds,
+                    updatedInstanceIds = updatedInstanceIds,
+                    previousInstancesById = currentInstancesById,
+                    cancelAlarm = scheduler::cancelAlarm,
+                    scheduleAlarm = scheduler::scheduleAlarm
+                )
+                throw e
+            }
 
             diffResult.toCancel.forEach { instance ->
-                scheduler.cancelAlarm(instance.instanceId)
-                database.scheduledInstanceDao().updateStatus(instance.instanceId, InstanceStatus.CANCELED)
-                database.alarmMapDao().deleteByInstanceId(instance.instanceId)
-            }
-
-            diffResult.toSchedule.forEach { instance ->
-                database.scheduledInstanceDao().insert(instance)
-                val alarmMap = scheduler.scheduleAlarm(instance)
-                database.alarmMapDao().insert(alarmMap)
-            }
-
-            diffResult.toUpdate.forEach { instance ->
-                database.scheduledInstanceDao().update(instance)
-                scheduler.cancelAlarm(instance.instanceId)
-                database.alarmMapDao().deleteByInstanceId(instance.instanceId)
-                val alarmMap = scheduler.scheduleAlarm(instance)
-                database.alarmMapDao().insert(alarmMap)
+                runCatching { scheduler.cancelAlarm(instance.instanceId) }
             }
 
             val now = Instant.now()
             appSettings.setLastAuditRun(now.toEpochMilli())
+            database.eventLogDao().purgeOldEvents(now.minus(120, ChronoUnit.DAYS).toEpochMilli())
             database.eventLogDao().insert(
                 EventLogEntity(
                     id = UUID.randomUUID().toString(),

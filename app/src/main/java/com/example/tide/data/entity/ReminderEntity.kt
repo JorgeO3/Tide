@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverters
+import com.example.tide.data.entity.converters.QuickActionTypeConverter
 import com.example.tide.data.entity.converters.ReminderPriorityConverter
 import com.example.tide.data.entity.converters.ReminderTypeConverter
 import java.time.Instant
@@ -15,7 +16,11 @@ import java.time.Instant
         Index(value = ["type", "archived", "updatedAt"])
     ]
 )
-@TypeConverters(ReminderTypeConverter::class, ReminderPriorityConverter::class)
+@TypeConverters(
+    ReminderTypeConverter::class,
+    ReminderPriorityConverter::class,
+    QuickActionTypeConverter::class
+)
 data class ReminderEntity(
     @PrimaryKey val id: String,
     val title: String,
@@ -28,7 +33,12 @@ data class ReminderEntity(
     val createdAt: Instant,
     val updatedAt: Instant,
     val timezonePolicy: TimezonePolicy,
-    val dueAt: Instant? = null
+    val dueAt: Instant? = null,
+    val tags: String? = null,
+    val isSticky: Boolean = false,
+    val quickActionType: QuickActionType? = null,
+    val quickActionData: String? = null,
+    val notificationSound: ReminderSound? = null
 )
 
 enum class ReminderType {
@@ -39,6 +49,20 @@ enum class ReminderType {
 enum class ReminderPriority {
     NORMAL,
     IMPORTANT
+}
+
+enum class QuickActionType {
+    URL,
+    PHONE_DIAL,
+    OPEN_APP_PACKAGE,
+    SET_TIMER
+}
+
+enum class ReminderSound {
+    DEFAULT,
+    CHIME,
+    BELL,
+    ALERT
 }
 
 enum class TimezonePolicy {

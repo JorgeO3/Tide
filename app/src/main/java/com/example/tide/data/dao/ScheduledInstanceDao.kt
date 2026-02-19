@@ -10,6 +10,13 @@ import com.example.tide.data.entity.ScheduledInstanceEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
+data class UpcomingScheduledReminderRow(
+    val instanceId: String,
+    val reminderId: String,
+    val scheduledAt: Instant,
+    val reminderTitle: String
+)
+
 @Dao
 interface ScheduledInstanceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -20,6 +27,9 @@ interface ScheduledInstanceDao {
     
     @Query("SELECT * FROM scheduled_instances WHERE reminderId = :reminderId ORDER BY scheduledAt ASC")
     fun getByReminderId(reminderId: String): Flow<List<ScheduledInstanceEntity>>
+
+    @Query("SELECT * FROM scheduled_instances WHERE reminderId = :reminderId ORDER BY scheduledAt ASC")
+    suspend fun getByReminderIdSync(reminderId: String): List<ScheduledInstanceEntity>
     
     @Query("SELECT * FROM scheduled_instances WHERE status = 'SCHEDULED' AND scheduledAt <= :endTime ORDER BY scheduledAt ASC")
     fun getScheduledUpTo(endTime: Instant): Flow<List<ScheduledInstanceEntity>>
@@ -39,6 +49,22 @@ interface ScheduledInstanceDao {
 
     @Query("SELECT * FROM scheduled_instances WHERE status = 'SCHEDULED' ORDER BY scheduledAt ASC LIMIT :limit")
     suspend fun getUpcomingScheduledSync(limit: Int): List<ScheduledInstanceEntity>
+
+    @Query(
+        """
+        SELECT
+            si.instanceId AS instanceId,
+            si.reminderId AS reminderId,
+            si.scheduledAt AS scheduledAt,
+            r.title AS reminderTitle
+        FROM scheduled_instances si
+        INNER JOIN reminders r ON r.id = si.reminderId
+        WHERE si.status = 'SCHEDULED' AND r.archived = 0
+        ORDER BY si.scheduledAt ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun getUpcomingScheduledWithReminderTitleSync(limit: Int): List<UpcomingScheduledReminderRow>
 
     @Query("SELECT * FROM scheduled_instances")
     suspend fun getAllSync(): List<ScheduledInstanceEntity>

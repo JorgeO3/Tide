@@ -11,9 +11,11 @@ import com.example.tide.data.entity.EventLogEntity
 import com.example.tide.data.entity.EventType
 import com.example.tide.data.entity.InstanceStatus
 import com.example.tide.data.entity.ReminderPriority
+import com.example.tide.scheduler.ReminderSoundPolicy
 import com.example.tide.scheduler.TideScheduler
 import com.example.tide.scheduler.TideNotificationManager
 import com.example.tide.settings.AppSettings
+import com.example.tide.settings.FocusProfile
 import com.example.tide.settings.QuietHoursMode
 import com.example.tide.settings.QuietHoursPolicy
 import com.example.tide.settings.dataStore
@@ -38,11 +40,29 @@ class NotificationWorker(
         return@withContext try {
             val database = TideDatabase.getInstance(applicationContext)
             val appSettings = AppSettings(applicationContext.dataStore)
-            val reminder = database.reminderDao().getByIdSync(reminderId) ?: return@withContext Result.failure()
-            val instance = database.scheduledInstanceDao().getByInstanceIdSync(instanceId) ?: return@withContext Result.failure()
-            val notificationManager = TideNotificationManager(applicationContext)
             val scheduler = TideScheduler(applicationContext)
+            val reminder = database.reminderDao().getByIdSync(reminderId)
+            val instance = database.scheduledInstanceDao().getByInstanceIdSync(instanceId)
             val now = Instant.now()
+            if (reminder == null || instance == null) {
+                scheduler.cancelAlarm(instanceId)
+                database.alarmMapDao().deleteByInstanceId(instanceId)
+                if (instance != null) {
+                    database.scheduledInstanceDao().updateStatus(instanceId, InstanceStatus.CANCELED)
+                }
+                database.eventLogDao().insert(
+                    EventLogEntity(
+                        id = UUID.randomUUID().toString(),
+                        timestamp = now,
+                        reminderId = reminderId,
+                        instanceId = instanceId,
+                        eventType = EventType.CANCELED,
+                        metadata = "Dropped stale alarm trigger; reminderExists=${reminder != null}, instanceExists=${instance != null}"
+                    )
+                )
+                return@withContext Result.success()
+            }
+            val notificationManager = TideNotificationManager(applicationContext)
 
             if (instance.status != InstanceStatus.SCHEDULED) {
                 return@withContext Result.success()
@@ -65,9 +85,10 @@ class NotificationWorker(
                 .atStartOfDay(ZoneId.systemDefault())
                 .toInstant()
             val alreadyPostedToday = database.eventLogDao().countNotificationPostsSince(reminderId, dayStart)
-            val maxPerDay = if (reminder.priority == ReminderPriority.IMPORTANT) 6 else 3
+            val maxPerDay = NotificationWorkerPolicy.maxPostsPerDay(reminder.priority)
             if (alreadyPostedToday >= maxPerDay) {
                 database.scheduledInstanceDao().updateStatus(instanceId, InstanceStatus.CANCELED)
+                database.alarmMapDao().deleteByInstanceId(instanceId)
                 database.eventLogDao().insert(
                     EventLogEntity(
                         id = UUID.randomUUID().toString(),
@@ -84,11 +105,40 @@ class NotificationWorker(
             val quietStart = appSettings.quietHoursStart.first()
             val quietEnd = appSettings.quietHoursEnd.first()
             val quietMode = appSettings.quietHoursMode.first()
+            val focusProfile = appSettings.focusProfile.first()
             val isQuietHours = QuietHoursPolicy.isWithinQuietHours(
                 candidate = now.atZone(ZoneId.systemDefault()).toLocalTime(),
                 start = quietStart,
                 end = quietEnd
             )
+            if (!FocusProfileNotificationPolicy.shouldPost(
+                    profile = focusProfile,
+                    category = reminder.category,
+                    priority = reminder.priority
+                )
+            ) {
+                val delayedTo = now.plusSeconds(30 * 60)
+                scheduler.cancelAlarm(instanceId)
+                database.alarmMapDao().deleteByInstanceId(instanceId)
+                val delayedInstance = instance.copy(
+                    scheduledAt = delayedTo,
+                    status = InstanceStatus.SCHEDULED
+                )
+                database.scheduledInstanceDao().update(delayedInstance)
+                val delayedMap = scheduler.scheduleAlarm(delayedInstance)
+                database.alarmMapDao().insert(delayedMap)
+                database.eventLogDao().insert(
+                    EventLogEntity(
+                        id = UUID.randomUUID().toString(),
+                        timestamp = Instant.now(),
+                        reminderId = reminderId,
+                        instanceId = instanceId,
+                        eventType = EventType.SNOOZE,
+                        metadata = "Suppressed by focus profile $focusProfile; delayed until $delayedTo"
+                    )
+                )
+                return@withContext Result.success()
+            }
             if (isQuietHours &&
                 reminder.priority != ReminderPriority.IMPORTANT &&
                 quietMode == QuietHoursMode.DELAY
@@ -123,6 +173,14 @@ class NotificationWorker(
                 }
             }
             val useQuietChannel = isQuietHours && reminder.priority != ReminderPriority.IMPORTANT
+            val escalationLevel = NotificationWorkerPolicy.escalationLevel(
+                priority = reminder.priority,
+                postedCountToday = alreadyPostedToday
+            )
+            val resolvedSound = ReminderSoundPolicy.resolve(
+                category = reminder.category,
+                reminderSound = reminder.notificationSound
+            )
 
             val posted = notificationManager.showNotification(
                 instanceId = instanceId,
@@ -132,10 +190,19 @@ class NotificationWorker(
                 priority = reminder.priority,
                 category = reminder.category,
                 scheduledAt = instance.scheduledAt,
-                useQuietChannel = useQuietChannel
+                useQuietChannel = useQuietChannel,
+                isSticky = reminder.isSticky,
+                escalationLevel = escalationLevel,
+                quickActionType = reminder.quickActionType,
+                quickActionData = reminder.quickActionData,
+                reminderSound = resolvedSound
             )
 
-            database.scheduledInstanceDao().updateStatus(instanceId, InstanceStatus.FIRED)
+            database.scheduledInstanceDao().updateStatus(
+                instanceId,
+                if (posted) InstanceStatus.FIRED else InstanceStatus.CANCELED
+            )
+            database.alarmMapDao().deleteByInstanceId(instanceId)
             database.eventLogDao().insert(
                 EventLogEntity(
                     id = UUID.randomUUID().toString(),
@@ -149,6 +216,10 @@ class NotificationWorker(
                         append(isQuietHours)
                         append("; channel=")
                         append(if (useQuietChannel) "quiet" else reminder.priority.name.lowercase())
+                        append("; sticky=")
+                        append(reminder.isSticky)
+                        append("; escalation=")
+                        append(escalationLevel)
                     }
                 )
             )
@@ -173,5 +244,18 @@ class NotificationWorker(
                 .setInputData(input)
                 .build()
         }
+    }
+}
+
+internal object NotificationWorkerPolicy {
+    fun maxPostsPerDay(priority: ReminderPriority): Int {
+        return if (priority == ReminderPriority.IMPORTANT) 6 else 3
+    }
+
+    fun escalationLevel(priority: ReminderPriority, postedCountToday: Int): Int {
+        if (priority != ReminderPriority.IMPORTANT) {
+            return 0
+        }
+        return postedCountToday.coerceAtLeast(0)
     }
 }

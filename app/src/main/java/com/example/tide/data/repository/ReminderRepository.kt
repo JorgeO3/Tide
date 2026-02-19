@@ -1,24 +1,30 @@
 package com.example.tide.data.repository
 
 import android.content.Context
-import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
+import androidx.room.withTransaction
 import com.example.tide.data.TideDatabase
 import com.example.tide.data.dao.*
 import com.example.tide.data.entity.CadencePresetEntity
+import com.example.tide.data.entity.ChecklistItemEntity
 import com.example.tide.data.entity.EventLogEntity
 import com.example.tide.data.entity.RecurrenceRule
 import com.example.tide.data.entity.RecurrenceUnit
+import com.example.tide.data.entity.QuickActionType
 import com.example.tide.data.entity.ReminderEntity
 import com.example.tide.data.entity.ReminderPriority
+import com.example.tide.data.entity.ReminderSound
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.ScheduleEntity
 import com.example.tide.data.entity.ScheduledInstanceEntity
 import com.example.tide.data.entity.TemplateEntity
 import com.example.tide.data.entity.TimezonePolicy
+import com.example.tide.scheduler.TideScheduler
 import com.example.tide.scheduler.workers.ReconciliationWorker
+import com.example.tide.scheduler.workers.ReconcileEnqueuer
 import com.example.tide.settings.AppSettings
 import com.example.tide.settings.dataStore
+import com.example.tide.util.TagCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -30,12 +36,14 @@ class ReminderRepository(
     private val context: Context,
     private val database: TideDatabase?,
     private val reminderDao: ReminderDao,
+    private val checklistItemDao: ChecklistItemDao,
     private val scheduleDao: ScheduleDao,
     private val templateDao: TemplateDao,
     private val scheduledInstanceDao: ScheduledInstanceDao,
     private val cadencePresetDao: CadencePresetDao,
     private val eventLogDao: EventLogDao,
-    private val workManager: WorkManager = WorkManager.getInstance(context)
+    private val workManager: WorkManager = WorkManager.getInstance(context),
+    private val scheduler: TideScheduler = TideScheduler(context)
 ) {
     private val appSettings = AppSettings(context.dataStore)
 
@@ -51,6 +59,10 @@ class ReminderRepository(
     fun allSchedules(): Flow<List<ScheduleEntity>> = scheduleDao.getAll()
     fun schedule(reminderId: String): Flow<ScheduleEntity?> = scheduleDao.getByReminderId(reminderId)
     suspend fun getScheduleSync(id: String): ScheduleEntity? = scheduleDao.getByReminderIdSync(id)
+
+    // Checklist
+    fun checklistItems(reminderId: String): Flow<List<ChecklistItemEntity>> = checklistItemDao.getByReminderId(reminderId)
+    suspend fun getChecklistItemsSync(reminderId: String): List<ChecklistItemEntity> = checklistItemDao.getByReminderIdSync(reminderId)
 
     // Templates
     fun templates(): Flow<List<TemplateEntity>> = templateDao.getAllTemplates()
@@ -68,9 +80,21 @@ class ReminderRepository(
     fun recentEvents(limit: Int = 200): Flow<List<EventLogEntity>> = eventLogDao.getRecentEvents(limit)
 
     suspend fun deleteReminder(id: String) {
-        reminderDao.delete(id)
-        scheduleDao.deleteByReminderId(id)
-        scheduledInstanceDao.deleteByReminderId(id)
+        val instanceIds = scheduledInstanceDao.getByReminderIdSync(id).map { it.instanceId }
+        instanceIds.forEach { instanceId -> scheduler.cancelAlarm(instanceId) }
+        if (database != null) {
+            database.withTransaction {
+                reminderDao.delete(id)
+                checklistItemDao.deleteByReminderId(id)
+                scheduleDao.deleteByReminderId(id)
+                scheduledInstanceDao.deleteByReminderId(id)
+            }
+        } else {
+            reminderDao.delete(id)
+            checklistItemDao.deleteByReminderId(id)
+            scheduleDao.deleteByReminderId(id)
+            scheduledInstanceDao.deleteByReminderId(id)
+        }
         enqueueReconcile("tide_reconcile_after_delete")
     }
 
@@ -93,39 +117,118 @@ class ReminderRepository(
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
             timezonePolicy = draft.timezonePolicy,
-            dueAt = scheduledStartAt
+            dueAt = scheduledStartAt,
+            tags = TagCodec.serialize(draft.tags),
+            isSticky = draft.isSticky ?: existing?.isSticky ?: false,
+            quickActionType = draft.quickActionType,
+            quickActionData = draft.quickActionData?.trim()?.ifBlank { null },
+            notificationSound = draft.notificationSound ?: existing?.notificationSound
         )
-        reminderDao.insert(reminderEntity)
+        val checklistItems = mapChecklistItems(reminderId = reminderId, draft = draft, existing = existing)
+        if (database != null) {
+            database.withTransaction {
+                reminderDao.insert(reminderEntity)
+                checklistItemDao.deleteByReminderId(reminderId)
+                if (checklistItems.isNotEmpty()) {
+                    checklistItemDao.insertAll(checklistItems)
+                }
 
-        if (reminderType == ReminderType.RECURRING) {
-            val recurrenceRule = draft.recurrenceRule ?: run {
-                val today = LocalDate.now()
-                RecurrenceRule(
-                    interval = 1,
-                    unit = RecurrenceUnit.MONTHLY,
-                    byDay = null,
-                    dayOfMonth = today.dayOfMonth,
-                    monthOfYear = null,
-                    endDate = null
-                )
+                if (reminderType == ReminderType.RECURRING) {
+                    val recurrenceRule = draft.recurrenceRule ?: run {
+                        val today = LocalDate.now()
+                        RecurrenceRule(
+                            interval = 1,
+                            unit = RecurrenceUnit.MONTHLY,
+                            byDay = null,
+                            dayOfMonth = today.dayOfMonth,
+                            monthOfYear = null,
+                            endDate = null
+                        )
+                    }
+                    val timeOfDay = draft.timeOfDay ?: scheduledStartAt.atZone(ZoneId.systemDefault()).toLocalTime()
+
+                    scheduleDao.insert(
+                        ScheduleEntity(
+                            id = "schedule_$reminderId",
+                            reminderId = reminderId,
+                            recurrenceRule = recurrenceRule,
+                            timeOfDay = timeOfDay,
+                            allDay = false
+                        )
+                    )
+                } else {
+                    scheduleDao.deleteByReminderId(reminderId)
+                }
             }
-            val timeOfDay = draft.timeOfDay ?: scheduledStartAt.atZone(ZoneId.systemDefault()).toLocalTime()
-            
-            scheduleDao.insert(
-                ScheduleEntity(
-                    id = "schedule_$reminderId",
-                    reminderId = reminderId,
-                    recurrenceRule = recurrenceRule,
-                    timeOfDay = timeOfDay,
-                    allDay = false
-                )
-            )
         } else {
-            scheduleDao.deleteByReminderId(reminderId)
+            reminderDao.insert(reminderEntity)
+            checklistItemDao.deleteByReminderId(reminderId)
+            if (checklistItems.isNotEmpty()) {
+                checklistItemDao.insertAll(checklistItems)
+            }
+
+            if (reminderType == ReminderType.RECURRING) {
+                val recurrenceRule = draft.recurrenceRule ?: run {
+                    val today = LocalDate.now()
+                    RecurrenceRule(
+                        interval = 1,
+                        unit = RecurrenceUnit.MONTHLY,
+                        byDay = null,
+                        dayOfMonth = today.dayOfMonth,
+                        monthOfYear = null,
+                        endDate = null
+                    )
+                }
+                val timeOfDay = draft.timeOfDay ?: scheduledStartAt.atZone(ZoneId.systemDefault()).toLocalTime()
+
+                scheduleDao.insert(
+                    ScheduleEntity(
+                        id = "schedule_$reminderId",
+                        reminderId = reminderId,
+                        recurrenceRule = recurrenceRule,
+                        timeOfDay = timeOfDay,
+                        allDay = false
+                    )
+                )
+            } else {
+                scheduleDao.deleteByReminderId(reminderId)
+            }
         }
 
         enqueueReconcile("tide_reconcile_after_save")
         return reminderId
+    }
+
+    suspend fun addChecklistItem(reminderId: String, title: String) {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return
+        val now = Instant.now()
+        val nextPosition = checklistItemDao.getByReminderIdSync(reminderId).size
+        checklistItemDao.insert(
+            ChecklistItemEntity(
+                id = UUID.randomUUID().toString(),
+                reminderId = reminderId,
+                title = trimmed,
+                isDone = false,
+                position = nextPosition,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+    }
+
+    suspend fun toggleChecklistItem(itemId: String, isDone: Boolean) {
+        val existing = checklistItemDao.getByIdSync(itemId) ?: return
+        checklistItemDao.update(
+            existing.copy(
+                isDone = isDone,
+                updatedAt = Instant.now()
+            )
+        )
+    }
+
+    suspend fun deleteChecklistItem(itemId: String) {
+        checklistItemDao.delete(itemId)
     }
 
     suspend fun saveTemplate(template: TemplateEntity) {
@@ -146,11 +249,27 @@ class ReminderRepository(
     }
 
     private fun enqueueReconcile(@Suppress("UNUSED_PARAMETER") uniqueName: String) {
-        workManager.enqueueUniqueWork(
-            "tide_reconcile",
-            ExistingWorkPolicy.KEEP,
-            ReconciliationWorker.createRequest()
-        )
+        ReconcileEnqueuer.enqueue(workManager)
+    }
+
+    private fun mapChecklistItems(
+        reminderId: String,
+        draft: ReminderDraft,
+        existing: ReminderEntity?
+    ): List<ChecklistItemEntity> {
+        val now = Instant.now()
+        val current = draft.checklistItems.mapIndexed { index, item ->
+            ChecklistItemEntity(
+                id = item.id ?: UUID.randomUUID().toString(),
+                reminderId = reminderId,
+                title = item.title.trim(),
+                isDone = item.isDone,
+                position = index,
+                createdAt = item.createdAt ?: existing?.createdAt ?: now,
+                updatedAt = now
+            )
+        }.filter { it.title.isNotBlank() }
+        return current
     }
 }
 
@@ -164,5 +283,18 @@ data class ReminderDraft(
     val recurrenceRule: RecurrenceRule? = null,
     val timeOfDay: java.time.LocalTime? = null,
     val scheduledStartAt: Instant? = null,
-    val timezonePolicy: TimezonePolicy = TimezonePolicy.WALL_CLOCK_LOCAL
+    val timezonePolicy: TimezonePolicy = TimezonePolicy.WALL_CLOCK_LOCAL,
+    val tags: List<String> = emptyList(),
+    val isSticky: Boolean? = null,
+    val quickActionType: QuickActionType? = null,
+    val quickActionData: String? = null,
+    val notificationSound: ReminderSound? = null,
+    val checklistItems: List<ChecklistItemDraft> = emptyList()
+)
+
+data class ChecklistItemDraft(
+    val id: String? = null,
+    val title: String,
+    val isDone: Boolean = false,
+    val createdAt: Instant? = null
 )

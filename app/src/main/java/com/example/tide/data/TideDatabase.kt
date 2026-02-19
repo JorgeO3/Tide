@@ -14,6 +14,7 @@ import com.example.tide.data.entity.converters.*
 @Database(
     entities = [
         ReminderEntity::class,
+        ChecklistItemEntity::class,
         ScheduleEntity::class,
         ScheduledInstanceEntity::class,
         AlarmMapEntity::class,
@@ -21,12 +22,14 @@ import com.example.tide.data.entity.converters.*
         CadencePresetEntity::class,
         TemplateEntity::class
     ],
-    version = 5,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(
     ReminderTypeConverter::class,
     ReminderPriorityConverter::class,
+    ReminderSoundConverter::class,
+    QuickActionTypeConverter::class,
     TimezonePolicyConverter::class,
     RecurrenceRuleConverter::class,
     InstantConverter::class,
@@ -37,6 +40,7 @@ import com.example.tide.data.entity.converters.*
 )
 abstract class TideDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
+    abstract fun checklistItemDao(): ChecklistItemDao
     abstract fun scheduleDao(): ScheduleDao
     abstract fun scheduledInstanceDao(): ScheduledInstanceDao
     abstract fun alarmMapDao(): AlarmMapDao
@@ -86,6 +90,65 @@ abstract class TideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_event_logs_timestamp ON event_logs(timestamp)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_event_logs_reminderId_eventType_timestamp ON event_logs(reminderId, eventType, timestamp)"
+                )
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE reminders ADD COLUMN isSticky INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE reminders ADD COLUMN quickActionType TEXT"
+                )
+                db.execSQL(
+                    "ALTER TABLE reminders ADD COLUMN quickActionData TEXT"
+                )
+            }
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE reminders ADD COLUMN tags TEXT"
+                )
+            }
+        }
+
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE reminders ADD COLUMN notificationSound TEXT"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `checklist_items` (
+                        `id` TEXT NOT NULL,
+                        `reminderId` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `isDone` INTEGER NOT NULL,
+                        `position` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`reminderId`) REFERENCES `reminders`(`id`) ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_checklist_items_reminderId_position ON checklist_items(reminderId, position)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: TideDatabase? = null
 
@@ -96,7 +159,16 @@ abstract class TideDatabase : RoomDatabase() {
                     TideDatabase::class.java,
                     "tide.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                        MIGRATION_7_8,
+                        MIGRATION_8_9
+                    )
                     .build().also { INSTANCE = it }
             }
         }
