@@ -2,8 +2,14 @@ package com.example.tide.ui.screens
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,6 +50,8 @@ import com.example.tide.ui.theme.spacing
 import com.example.tide.data.entity.*
 import com.example.tide.ui.viewmodel.ReminderFormEvent
 import com.example.tide.ui.viewmodel.ReminderFormViewModel
+import com.example.tide.util.LocalAttachmentManager
+import kotlinx.coroutines.launch
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -58,11 +67,120 @@ fun ReminderFormScreen(
     vm: ReminderFormViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val appContext = context.applicationContext
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val defaultAttachmentLabel = stringResource(R.string.label_attachments)
+    val voicePrompt = stringResource(R.string.voice_prompt_speak_reminder)
+    val cameraUnavailableMessage = stringResource(R.string.message_camera_unavailable)
+    val audioRecordFailedMessage = stringResource(R.string.message_audio_recording_failed)
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var isRecordingAudio by remember { mutableStateOf(false) }
+    val attachmentManager = remember(appContext) { LocalAttachmentManager(appContext) }
+    val audioRecorder = remember(appContext) { attachmentManager.createAudioRecorder() }
+
+    fun attachUri(
+        uri: Uri?,
+        displayNameOverride: String? = null,
+        mimeTypeOverride: String? = null,
+        sizeBytesOverride: Long? = null,
+        persistReadPermission: Boolean = false
+    ) {
+        if (uri == null) return
+        if (persistReadPermission) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
+        val metadata = context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                val name = if (nameIndex >= 0) cursor.getString(nameIndex) else null
+                val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else null
+                name to size
+            } else {
+                null
+            }
+        }
+        vm.addAttachment(
+            contentUri = uri.toString(),
+            displayName = displayNameOverride?.takeIf { it.isNotBlank() }
+                ?: metadata?.first
+                ?: defaultAttachmentLabel,
+            mimeType = mimeTypeOverride ?: context.contentResolver.getType(uri),
+            sizeBytes = sizeBytesOverride ?: metadata?.second
+        )
+    }
+
+    DisposableEffect(audioRecorder) {
+        onDispose {
+            if (audioRecorder.isRecording()) {
+                val discarded = audioRecorder.stopRecording()
+                attachmentManager.deleteIfAppManaged(discarded?.contentUri?.toString())
+            }
+            audioRecorder.release()
+        }
+    }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data ?: return@rememberLauncherForActivityResult
+        val matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+        val transcript = matches?.firstOrNull().orEmpty()
+        if (transcript.isNotBlank()) {
+            vm.applyVoiceTranscript(transcript)
+        }
+    }
+    val documentsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        uris.forEach { uri ->
+            attachUri(uri = uri, persistReadPermission = true)
+        }
+    }
+    val photoGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        attachUri(uri = uri, persistReadPermission = true)
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            attachUri(uri = pendingCameraUri)
+        } else {
+            attachmentManager.deleteIfAppManaged(pendingCameraUri?.toString())
+        }
+        pendingCameraUri = null
+    }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) return@rememberLauncherForActivityResult
+        val started = audioRecorder.startRecording()
+        if (started) {
+            isRecordingAudio = true
+        } else {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(audioRecordFailedMessage)
+            }
+        }
+    }
 
     LaunchedEffect(mode, reminderId, initialType, templateId) {
         vm.initialize(mode = mode, reminderId = reminderId, initialType = initialType, templateId = templateId)
@@ -177,6 +295,24 @@ fun ReminderFormScreen(
                         minLines = 2,
                         shape = MaterialTheme.shapes.medium
                     )
+                    OutlinedButton(
+                        onClick = {
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(
+                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                                )
+                                putExtra(RecognizerIntent.EXTRA_PROMPT, voicePrompt)
+                            }
+                            runCatching { voiceLauncher.launch(intent) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Rounded.Mic, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(MaterialTheme.spacing.small))
+                        Text(stringResource(R.string.action_use_voice))
+                    }
                 }
             }
 
@@ -298,7 +434,28 @@ fun ReminderFormScreen(
                         shape = MaterialTheme.shapes.medium,
                         trailingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, null) }
                     )
-                    
+
+                    OutlinedTextField(
+                        value = state.tagsInput,
+                        onValueChange = vm::updateTagsInput,
+                        label = { Text(stringResource(R.string.label_tags)) },
+                        placeholder = { Text(stringResource(R.string.hint_tags_csv)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        trailingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, null) }
+                    )
+                    if (state.tags.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            items(state.tags, key = { it }) { tag ->
+                                SuggestionChip(
+                                    onClick = {},
+                                    label = { Text("#$tag") },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                            }
+                        }
+                    }
+
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.label_priority), style = MaterialTheme.typography.bodyLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
@@ -315,6 +472,310 @@ fun ReminderFormScreen(
                                 shape = MaterialTheme.shapes.small,
                                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.errorContainer)
                             )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.label_sticky), style = MaterialTheme.typography.bodyLarge)
+                        Switch(
+                            checked = state.isSticky,
+                            onCheckedChange = vm::updateSticky
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                        Text(
+                            text = stringResource(R.string.label_quick_action),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            val quickActions = listOf<QuickActionType?>(null) + QuickActionType.entries
+                            items(quickActions, key = { it?.name ?: "none" }) { action ->
+                                FilterChip(
+                                    selected = state.quickActionType == action,
+                                    onClick = { vm.updateQuickActionType(action) },
+                                    label = {
+                                        Text(
+                                            when (action) {
+                                                null -> stringResource(R.string.quick_action_none)
+                                                QuickActionType.URL -> stringResource(R.string.quick_action_url)
+                                                QuickActionType.PHONE_DIAL -> stringResource(R.string.quick_action_phone)
+                                                QuickActionType.OPEN_APP_PACKAGE -> stringResource(R.string.quick_action_app)
+                                                QuickActionType.SET_TIMER -> stringResource(R.string.quick_action_timer)
+                                            }
+                                        )
+                                    },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(visible = state.quickActionType != null) {
+                        OutlinedTextField(
+                            value = state.quickActionData,
+                            onValueChange = vm::updateQuickActionData,
+                            label = { Text(stringResource(R.string.label_quick_action_data)) },
+                            placeholder = {
+                                Text(
+                                    when (state.quickActionType) {
+                                        QuickActionType.URL -> stringResource(R.string.hint_quick_action_url)
+                                        QuickActionType.PHONE_DIAL -> stringResource(R.string.hint_quick_action_phone)
+                                        QuickActionType.OPEN_APP_PACKAGE -> stringResource(R.string.hint_quick_action_package)
+                                        QuickActionType.SET_TIMER -> stringResource(R.string.hint_quick_action_timer)
+                                        null -> ""
+                                    }
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                        Text(
+                            text = stringResource(R.string.label_sound),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            items(ReminderSound.entries, key = { it.name }) { sound ->
+                                FilterChip(
+                                    selected = state.notificationSound == sound,
+                                    onClick = { vm.updateNotificationSound(sound) },
+                                    label = {
+                                        Text(
+                                            when (sound) {
+                                                ReminderSound.DEFAULT -> stringResource(R.string.sound_default)
+                                                ReminderSound.CHIME -> stringResource(R.string.sound_chime)
+                                                ReminderSound.BELL -> stringResource(R.string.sound_bell)
+                                                ReminderSound.ALERT -> stringResource(R.string.sound_alert)
+                                            }
+                                        )
+                                    },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                        Text(
+                            text = stringResource(R.string.label_checklist),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        state.checklistItems.forEachIndexed { index, item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+                            ) {
+                                Checkbox(
+                                    checked = item.isDone,
+                                    onCheckedChange = { vm.toggleChecklistItem(index, it) }
+                                )
+                                OutlinedTextField(
+                                    value = item.title,
+                                    onValueChange = { vm.updateChecklistItemTitle(index, it) },
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                IconButton(onClick = { vm.removeChecklistItem(index) }) {
+                                    Icon(Icons.Rounded.Close, null)
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+                        ) {
+                            OutlinedTextField(
+                                value = state.checklistInput,
+                                onValueChange = vm::updateChecklistInput,
+                                label = { Text(stringResource(R.string.hint_checklist_item)) },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            TextButton(onClick = vm::addChecklistItem) {
+                                Text(stringResource(R.string.action_add_item))
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                        Text(
+                            text = stringResource(R.string.label_attachments),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (state.attachments.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.label_attachments_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            state.attachments.forEachIndexed { index, attachment ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                                    shape = MaterialTheme.shapes.medium
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(
+                                                horizontal = MaterialTheme.spacing.medium,
+                                                vertical = MaterialTheme.spacing.small
+                                            ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            attachmentIconForMime(attachment.mimeType),
+                                            null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(Modifier.width(MaterialTheme.spacing.small))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = attachment.displayName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            attachment.sizeBytes?.let { bytes ->
+                                                Text(
+                                                    text = formatAttachmentSize(bytes),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                    data = Uri.parse(attachment.contentUri)
+                                                    flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+                                                }
+                                                runCatching { context.startActivity(intent) }
+                                            }
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null)
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                if (attachment.id == null) {
+                                                    attachmentManager.deleteIfAppManaged(attachment.contentUri)
+                                                }
+                                                vm.removeAttachment(index)
+                                            }
+                                        ) {
+                                            Icon(Icons.Rounded.Close, null)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+                        ) {
+                            OutlinedButton(
+                                onClick = { documentsLauncher.launch(arrayOf("*/*")) },
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Icon(Icons.Rounded.AttachFile, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(MaterialTheme.spacing.small))
+                                Text(stringResource(R.string.action_add_document))
+                            }
+                            OutlinedButton(
+                                onClick = { photoGalleryLauncher.launch(arrayOf("image/*")) },
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Icon(Icons.Rounded.Photo, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(MaterialTheme.spacing.small))
+                                Text(stringResource(R.string.action_add_photo))
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val uri = attachmentManager.createImageCaptureUri()
+                                    pendingCameraUri = uri
+                                    if (uri != null) {
+                                        cameraLauncher.launch(uri)
+                                    } else {
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(cameraUnavailableMessage)
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Icon(Icons.Rounded.PhotoCamera, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(MaterialTheme.spacing.small))
+                                Text(stringResource(R.string.action_take_photo))
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    if (isRecordingAudio) {
+                                        val note = audioRecorder.stopRecording()
+                                        isRecordingAudio = false
+                                        if (note != null) {
+                                            attachUri(
+                                                uri = note.contentUri,
+                                                displayNameOverride = note.displayName,
+                                                mimeTypeOverride = note.mimeType,
+                                                sizeBytesOverride = note.sizeBytes
+                                            )
+                                        }
+                                    } else {
+                                        if (ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.RECORD_AUDIO
+                                            ) == PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            val started = audioRecorder.startRecording()
+                                            if (started) {
+                                                isRecordingAudio = true
+                                            } else {
+                                                coroutineScope.launch {
+                                                    snackbarHostState.showSnackbar(audioRecordFailedMessage)
+                                                }
+                                            }
+                                        } else {
+                                            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Icon(Icons.Rounded.GraphicEq, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(MaterialTheme.spacing.small))
+                                Text(
+                                    if (isRecordingAudio) {
+                                        stringResource(R.string.action_stop_audio_note)
+                                    } else {
+                                        stringResource(R.string.action_add_audio_note)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -368,7 +829,7 @@ fun ReminderFormScreen(
                     onClick = vm::save,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = MaterialTheme.shapes.extraLarge,
-                    enabled = !state.isSaving
+                    enabled = !state.isSaving && !isRecordingAudio
                 ) {
                     if (state.isSaving) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
@@ -430,5 +891,20 @@ private fun FormSection(title: String, content: @Composable ColumnScope.() -> Un
                 content = content
             )
         }
+    }
+}
+
+private fun formatAttachmentSize(bytes: Long): String {
+    if (bytes < 1024) return "$bytes B"
+    if (bytes < 1024 * 1024) return "${bytes / 1024} KB"
+    return String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f))
+}
+
+private fun attachmentIconForMime(mimeType: String?): ImageVector {
+    return when {
+        mimeType?.startsWith("image/") == true -> Icons.Rounded.Photo
+        mimeType?.startsWith("audio/") == true -> Icons.Rounded.GraphicEq
+        mimeType?.startsWith("video/") == true -> Icons.Rounded.Videocam
+        else -> Icons.Rounded.AttachFile
     }
 }

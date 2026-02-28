@@ -1,13 +1,18 @@
 package com.example.tide.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,11 +34,12 @@ import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
 import com.example.tide.data.entity.InstanceStatus
-import com.example.tide.data.entity.ReminderPriority
+import com.example.tide.data.entity.QuickActionType
+import com.example.tide.data.entity.ReminderSound
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.ReminderDetailViewModel
-import java.time.Instant
+import com.example.tide.util.TagCodec
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -43,10 +51,17 @@ fun ReminderDetailScreen(
     reminderId: String,
     vm: ReminderDetailViewModel = viewModel()
 ) {
+    val context = LocalContext.current
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var checklistInput by remember { mutableStateOf("") }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(reminderId) {
         vm.bind(reminderId)
+    }
+    LaunchedEffect(vm) {
+        vm.messages.collect { snackbarHostState.showSnackbar(it) }
     }
 
     val reminder = state.reminder
@@ -72,6 +87,7 @@ fun ReminderDetailScreen(
                 onBack = { navController.popBackStack() }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         LazyColumn(
@@ -121,6 +137,196 @@ fun ReminderDetailScreen(
                             value = "Every ${it.recurrenceRule.interval} ${it.recurrenceRule.unit.name.lowercase()}"
                         )
                     }
+                    DetailRow(
+                        icon = Icons.Rounded.PushPin,
+                        label = stringResource(R.string.label_sticky),
+                        value = if (reminder.isSticky) "Enabled" else "Disabled"
+                    )
+                    DetailRow(
+                        icon = Icons.Rounded.NotificationsActive,
+                        label = stringResource(R.string.label_sound),
+                        value = when (reminder.notificationSound ?: ReminderSound.DEFAULT) {
+                            ReminderSound.DEFAULT -> stringResource(R.string.sound_default)
+                            ReminderSound.CHIME -> stringResource(R.string.sound_chime)
+                            ReminderSound.BELL -> stringResource(R.string.sound_bell)
+                            ReminderSound.ALERT -> stringResource(R.string.sound_alert)
+                        }
+                    )
+                    val quickActionLabel = when (reminder.quickActionType) {
+                        QuickActionType.URL -> stringResource(R.string.quick_action_url)
+                        QuickActionType.PHONE_DIAL -> stringResource(R.string.quick_action_phone)
+                        QuickActionType.OPEN_APP_PACKAGE -> stringResource(R.string.quick_action_app)
+                        QuickActionType.SET_TIMER -> stringResource(R.string.quick_action_timer)
+                        null -> stringResource(R.string.quick_action_none)
+                    }
+                    DetailRow(
+                        icon = Icons.Rounded.Bolt,
+                        label = stringResource(R.string.label_quick_action),
+                        value = if (reminder.quickActionData.isNullOrBlank()) quickActionLabel else "$quickActionLabel • ${reminder.quickActionData}"
+                    )
+                    val tags = TagCodec.deserialize(reminder.tags)
+                    if (tags.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            Text(
+                                text = stringResource(R.string.label_tags),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                                tags.take(4).forEach { tag ->
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                        shape = MaterialTheme.shapes.extraSmall
+                                    ) {
+                                        Text(
+                                            text = "#$tag",
+                                            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.tiny),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // CHECKLIST SECTION
+            item {
+                DetailSection(title = stringResource(R.string.label_checklist)) {
+                    if (state.checklistItems.isEmpty()) {
+                        Text(
+                            text = "No checklist items yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    state.checklistItems.forEach { item ->
+                        val rowScale by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (item.isDone) 0.985f else 1f,
+                            label = "checklistRowScale"
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    scaleX = rowScale
+                                    scaleY = rowScale
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+                        ) {
+                            Checkbox(
+                                checked = item.isDone,
+                                onCheckedChange = { vm.toggleChecklistItem(item.id, it) }
+                            )
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                                color = if (item.isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                            )
+                            IconButton(onClick = { vm.deleteChecklistItem(item.id) }) {
+                                Icon(Icons.Rounded.Close, null)
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = item.isDone,
+                            enter = fadeIn(),
+                            exit = fadeOut()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.status_completed),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+                    ) {
+                        OutlinedTextField(
+                            value = checklistInput,
+                            onValueChange = { checklistInput = it },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.hint_checklist_item)) },
+                            shape = MaterialTheme.shapes.medium
+                        )
+                        TextButton(
+                            onClick = {
+                                vm.addChecklistItem(checklistInput)
+                                checklistInput = ""
+                            }
+                        ) {
+                            Text(stringResource(R.string.action_add_item))
+                        }
+                    }
+                }
+            }
+
+            item {
+                DetailSection(title = stringResource(R.string.label_attachments)) {
+                    if (state.attachments.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.label_attachments_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        state.attachments.forEach { attachment ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(MaterialTheme.spacing.medium),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        attachmentIcon(attachment.mimeType),
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(Modifier.width(MaterialTheme.spacing.small))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = attachment.displayName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = attachment.mimeType ?: stringResource(R.string.label_attachments),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                                                data = Uri.parse(attachment.contentUri)
+                                                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+                                            }
+                                            runCatching { context.startActivity(openIntent) }
+                                        }
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null)
+                                    }
+                                    IconButton(onClick = { vm.deleteAttachment(attachment.id) }) {
+                                        Icon(Icons.Rounded.DeleteOutline, null)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -156,7 +362,7 @@ fun ReminderDetailScreen(
                     }
                     
                     OutlinedButton(
-                        onClick = { /* Implement delete or archive */ },
+                        onClick = { showDeleteDialog = true },
                         modifier = Modifier.height(56.dp),
                         shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
@@ -166,6 +372,32 @@ fun ReminderDetailScreen(
                 }
             }
         }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.action_delete_reminder)) },
+            text = { Text(stringResource(R.string.confirm_delete_reminder)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        vm.deleteReminder {
+                            navController.popBackStack()
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.action_remove))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 
@@ -256,5 +488,14 @@ private fun TimelineItem(time: String, status: InstanceStatus, kind: String) {
                 fontWeight = FontWeight.Bold
             )
         }
+    }
+}
+
+private fun attachmentIcon(mimeType: String?): ImageVector {
+    return when {
+        mimeType?.startsWith("image/") == true -> Icons.Rounded.Photo
+        mimeType?.startsWith("audio/") == true -> Icons.Rounded.GraphicEq
+        mimeType?.startsWith("video/") == true -> Icons.Rounded.Videocam
+        else -> Icons.Rounded.AttachFile
     }
 }

@@ -1,5 +1,10 @@
 package com.example.tide.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -24,12 +28,15 @@ import androidx.navigation.NavController
 import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
+import com.example.tide.ui.theme.categoryContainerColor
+import com.example.tide.ui.theme.categoryOnContainerColor
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.HomeViewModel
 import com.example.tide.ui.viewmodel.HomeNextUpItem
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +64,13 @@ fun HomeScreen(
                 .padding(innerPadding),
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
+            item {
+                HomeQuickActions(
+                    onOpenDashboard = { navController.navigate(TideRoutes.HABITS_DASHBOARD) },
+                    onOpenCalendar = { navController.navigate(TideRoutes.CALENDAR) }
+                )
+            }
+
             // Reliability Banner
             state.reliabilityBanner?.let { banner ->
                 item {
@@ -259,12 +273,97 @@ private fun SectionHeader(
 }
 
 @Composable
+private fun HomeQuickActions(
+    onOpenDashboard: () -> Unit,
+    onOpenCalendar: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = MaterialTheme.spacing.screenPadding,
+                vertical = MaterialTheme.spacing.small
+            ),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)
+    ) {
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpenDashboard),
+            color = MaterialTheme.extendedColorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.large
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(MaterialTheme.spacing.large),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+            ) {
+                Icon(Icons.Rounded.Insights, contentDescription = null)
+                Column {
+                    Text(
+                        text = stringResource(R.string.home_quick_habits_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.home_quick_habits_subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpenCalendar),
+            color = MaterialTheme.extendedColorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.large
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(MaterialTheme.spacing.large),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+            ) {
+                Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
+                Column {
+                    Text(
+                        text = stringResource(R.string.home_quick_calendar_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.home_quick_calendar_subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun FocusCard(
     item: HomeNextUpItem,
     onDone: () -> Unit,
     onSnooze: () -> Unit,
     onClick: () -> Unit
 ) {
+    val categoryContainer = categoryContainerColor(item.category)
+    val categoryOnContainer = categoryOnContainerColor(item.category)
+    var showDoneBurst by remember { mutableStateOf(false) }
+    LaunchedEffect(showDoneBurst) {
+        if (showDoneBurst) {
+            delay(900)
+            showDoneBurst = false
+        }
+    }
+
     Surface(
         modifier = Modifier
             .width(280.dp)
@@ -283,7 +382,7 @@ private fun FocusCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = categoryContainer,
                     shape = MaterialTheme.shapes.extraSmall
                 ) {
                     Text(
@@ -291,7 +390,7 @@ private fun FocusCard(
                         modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.tiny),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = categoryOnContainer
                     )
                 }
                 
@@ -333,7 +432,10 @@ private fun FocusCard(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
             ) {
                 Button(
-                    onClick = onDone,
+                    onClick = {
+                        showDoneBurst = true
+                        onDone()
+                    },
                     modifier = Modifier.weight(1f),
                     shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.buttonColors(
@@ -360,6 +462,28 @@ private fun FocusCard(
                         Icons.Rounded.Snooze,
                         null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showDoneBurst,
+                enter = fadeIn() + scaleIn(initialScale = 0.7f),
+                exit = fadeOut() + scaleOut(targetScale = 0.7f)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = stringResource(R.string.status_completed),
+                        modifier = Modifier.padding(
+                            horizontal = MaterialTheme.spacing.medium,
+                            vertical = MaterialTheme.spacing.extraSmall
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -423,7 +547,7 @@ private fun NextUpCard(
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        color = categoryContainerColor(item.category),
                         shape = MaterialTheme.shapes.extraSmall
                     ) {
                         Text(
@@ -431,7 +555,7 @@ private fun NextUpCard(
                             modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.tiny),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = categoryOnContainerColor(item.category)
                         )
                     }
                     Text(

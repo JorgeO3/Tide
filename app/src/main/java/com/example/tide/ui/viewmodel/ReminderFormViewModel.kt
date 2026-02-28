@@ -8,15 +8,21 @@ import com.example.tide.data.entity.CadencePresetType
 import com.example.tide.data.entity.DayOfWeek
 import com.example.tide.data.entity.RecurrenceRule
 import com.example.tide.data.entity.RecurrenceUnit
+import com.example.tide.data.entity.QuickActionType
 import com.example.tide.data.entity.ReminderPriority
+import com.example.tide.data.entity.ReminderSound
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.TimezonePolicy
+import com.example.tide.data.repository.AttachmentDraft
+import com.example.tide.data.repository.ChecklistItemDraft
 import com.example.tide.data.entity.converters.RecurrenceRuleConverter
 import com.example.tide.data.repository.ReminderDraft
 import com.example.tide.data.repository.TideServiceLocator
 import com.example.tide.domain.cadence.CadenceEngine
 import com.example.tide.domain.cadence.CadenceOffsetCodec
 import com.example.tide.domain.recurrence.RecurrenceEngine
+import com.example.tide.util.TagCodec
+import com.example.tide.util.VoiceReminderParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,7 +114,10 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
             viewModelScope.launch {
                 val reminder = repository.getReminderSync(reminderId) ?: return@launch
                 val schedule = repository.getScheduleSync(reminderId)
+                val checklist = repository.getChecklistItemsSync(reminderId)
+                val attachments = repository.getReminderAttachmentsSync(reminderId)
                 val scheduledAt = reminder.dueAt ?: reminder.createdAt
+                val tags = TagCodec.deserialize(reminder.tags)
                 updateStateWithPreviews {
                     it.copy(
                         isEditMode = true,
@@ -125,7 +134,31 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
                         nthWeek = schedule?.recurrenceRule?.nthWeek ?: 1,
                         nthWeekday = schedule?.recurrenceRule?.nthWeekday ?: DayOfWeek.MONDAY,
                         scheduledDate = formatDate(scheduledAt),
-                        scheduledTime = formatTime(scheduledAt)
+                        scheduledTime = formatTime(scheduledAt),
+                        tags = tags,
+                        tagsInput = tags.joinToString(", "),
+                        isSticky = reminder.isSticky,
+                        quickActionType = reminder.quickActionType,
+                        quickActionData = reminder.quickActionData.orEmpty(),
+                        notificationSound = reminder.notificationSound ?: ReminderSound.DEFAULT,
+                        checklistItems = checklist.map { item ->
+                            ChecklistItemDraft(
+                                id = item.id,
+                                title = item.title,
+                                isDone = item.isDone,
+                                createdAt = item.createdAt
+                            )
+                        },
+                        attachments = attachments.map { attachment ->
+                            AttachmentDraft(
+                                id = attachment.id,
+                                contentUri = attachment.contentUri,
+                                displayName = attachment.displayName,
+                                mimeType = attachment.mimeType,
+                                sizeBytes = attachment.sizeBytes,
+                                createdAt = attachment.createdAt
+                            )
+                        }
                     )
                 }
             }
@@ -192,6 +225,91 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
     fun updateRecurrenceInterval(value: String) = updateStateWithPreviews { it.copy(recurrenceInterval = value) }
     fun updateScheduledDate(value: String) = updateStateWithPreviews { it.copy(scheduledDate = value) }
     fun updateScheduledTime(value: String) = updateStateWithPreviews { it.copy(scheduledTime = value) }
+    fun updateTagsInput(value: String) = updateState {
+        it.copy(
+            tagsInput = value,
+            tags = TagCodec.fromInput(value)
+        )
+    }
+    fun updateSticky(value: Boolean) = updateState { it.copy(isSticky = value) }
+    fun updateQuickActionType(value: QuickActionType?) = updateState {
+        it.copy(
+            quickActionType = value,
+            quickActionData = if (value == null) "" else it.quickActionData
+        )
+    }
+    fun updateQuickActionData(value: String) = updateState { it.copy(quickActionData = value) }
+    fun updateNotificationSound(value: ReminderSound) = updateState { it.copy(notificationSound = value) }
+    fun updateChecklistInput(value: String) = updateState { it.copy(checklistInput = value) }
+
+    fun addChecklistItem() {
+        val title = _uiState.value.checklistInput.trim()
+        if (title.isBlank()) return
+        updateState {
+            it.copy(
+                checklistItems = it.checklistItems + ChecklistItemDraft(title = title),
+                checklistInput = ""
+            )
+        }
+    }
+
+    fun removeChecklistItem(index: Int) = updateState {
+        if (index !in it.checklistItems.indices) return@updateState it
+        it.copy(checklistItems = it.checklistItems.toMutableList().also { list -> list.removeAt(index) })
+    }
+
+    fun updateChecklistItemTitle(index: Int, value: String) = updateState {
+        if (index !in it.checklistItems.indices) return@updateState it
+        val updated = it.checklistItems.toMutableList()
+        updated[index] = updated[index].copy(title = value)
+        it.copy(checklistItems = updated)
+    }
+
+    fun toggleChecklistItem(index: Int, checked: Boolean) = updateState {
+        if (index !in it.checklistItems.indices) return@updateState it
+        val updated = it.checklistItems.toMutableList()
+        updated[index] = updated[index].copy(isDone = checked)
+        it.copy(checklistItems = updated)
+    }
+
+    fun addAttachment(
+        contentUri: String,
+        displayName: String,
+        mimeType: String?,
+        sizeBytes: Long?
+    ) = updateState {
+        val normalizedUri = contentUri.trim()
+        if (normalizedUri.isBlank()) return@updateState it
+        val exists = it.attachments.any { attachment -> attachment.contentUri == normalizedUri }
+        if (exists) return@updateState it
+        it.copy(
+            attachments = it.attachments + AttachmentDraft(
+                contentUri = normalizedUri,
+                displayName = displayName.ifBlank { "Attachment" },
+                mimeType = mimeType,
+                sizeBytes = sizeBytes
+            )
+        )
+    }
+
+    fun removeAttachment(index: Int) = updateState {
+        if (index !in it.attachments.indices) return@updateState it
+        it.copy(attachments = it.attachments.toMutableList().also { list -> list.removeAt(index) })
+    }
+
+    fun applyVoiceTranscript(transcript: String) {
+        val parsed = VoiceReminderParser.parse(transcript)
+        if (parsed.title.isBlank()) {
+            return
+        }
+        updateStateWithPreviews {
+            it.copy(
+                title = parsed.title,
+                scheduledDate = parsed.scheduledDate?.toString() ?: it.scheduledDate,
+                scheduledTime = parsed.scheduledTime?.format(TIME_FORMATTER) ?: it.scheduledTime
+            )
+        }
+    }
 
     fun save() {
         val state = _uiState.value
@@ -204,6 +322,14 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
         if (scheduledAt == null) {
             viewModelScope.launch {
                 _events.emit(ReminderFormEvent.Message("Invalid schedule"))
+            }
+            return
+        }
+        if (state.quickActionType != null && state.quickActionType != QuickActionType.SET_TIMER &&
+            state.quickActionData.isBlank()
+        ) {
+            viewModelScope.launch {
+                _events.emit(ReminderFormEvent.Message("Action data required for this quick action"))
             }
             return
         }
@@ -228,7 +354,14 @@ class ReminderFormViewModel(application: Application) : AndroidViewModel(applica
                         recurrenceRule = recurrenceRule,
                         timeOfDay = scheduledAt.atZone(referenceZone).toLocalTime(),
                         scheduledStartAt = scheduledAt,
-                        timezonePolicy = state.timezonePolicy
+                        timezonePolicy = state.timezonePolicy,
+                        tags = state.tags,
+                        isSticky = state.isSticky,
+                        quickActionType = state.quickActionType,
+                        quickActionData = state.quickActionData.trim().ifBlank { null },
+                        notificationSound = state.notificationSound,
+                        checklistItems = state.checklistItems,
+                        attachments = state.attachments
                     )
                 )
             }.onSuccess { savedId ->
@@ -434,6 +567,15 @@ data class ReminderFormUiState(
     val recurrenceInterval: String = "1",
     val scheduledDate: String = LocalDate.now().toString(),
     val scheduledTime: String = LocalTime.now().withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("HH:mm")),
+    val tags: List<String> = emptyList(),
+    val tagsInput: String = "",
+    val isSticky: Boolean = false,
+    val quickActionType: QuickActionType? = null,
+    val quickActionData: String = "",
+    val notificationSound: ReminderSound = ReminderSound.DEFAULT,
+    val checklistInput: String = "",
+    val checklistItems: List<ChecklistItemDraft> = emptyList(),
+    val attachments: List<AttachmentDraft> = emptyList(),
     val defaultOneShotCadence: String = "normal",
     val defaultMonthlyCadence: String = "normal",
     val defaultYearlyCadence: String = "strict",
