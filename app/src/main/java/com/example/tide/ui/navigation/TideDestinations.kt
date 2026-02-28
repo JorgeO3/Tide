@@ -19,6 +19,8 @@ object TideRoutes {
     const val CADENCE_PRESETS = "cadence_presets"
     const val EXPORT_IMPORT = "export_import"
     const val EVENT_LOG = "event_log"
+    const val HABITS_DASHBOARD = "habits_dashboard"
+    const val CALENDAR = "calendar"
 
     private const val REMINDER_FORM_BASE = "reminder_form"
     private const val REMINDER_DETAIL_BASE = "reminder_detail"
@@ -46,6 +48,12 @@ object TideRoutes {
     fun reminderDetail(reminderId: String): String {
         return "$REMINDER_DETAIL_BASE/${Uri.encode(reminderId)}"
     }
+
+    fun reminderDeepLink(reminderId: String): String {
+        return "tide://reminder/${Uri.encode(reminderId)}"
+    }
+
+    const val REMINDER_DETAIL_DEEP_LINK = "tide://reminder/{reminderId}"
 }
 
 data class TopLevelDestination(

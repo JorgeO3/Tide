@@ -5,23 +5,35 @@ import com.example.tide.settings.FocusProfile
 import java.util.Locale
 
 internal object FocusProfileNotificationPolicy {
-    private val workKeywords = setOf("work", "office", "career", "project", "meeting")
-
     fun shouldPost(
         profile: FocusProfile,
         category: String,
+        tags: List<String>,
+        workKeywords: Set<String>,
+        mutedTags: Set<String>,
+        workAllowedTags: Set<String>,
+        personalBlockedTags: Set<String>,
+        nightAllowImportantOnly: Boolean,
         priority: ReminderPriority
     ): Boolean {
-        if (priority == ReminderPriority.IMPORTANT) {
+        if (priority == ReminderPriority.IMPORTANT && nightAllowImportantOnly) {
             return true
         }
 
-        val normalized = category.trim().lowercase(Locale.ROOT)
+        val normalizedCategory = category.trim().lowercase(Locale.ROOT)
+        val normalizedTags = tags.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotBlank() }
+        if (normalizedTags.any { it in mutedTags }) {
+            return false
+        }
+
+        val matchesWorkKeyword = normalizedCategory in workKeywords || normalizedTags.any { it in workKeywords }
+        val matchesExplicitWorkTag = normalizedTags.any { it in workAllowedTags }
+        val matchesWork = matchesWorkKeyword || matchesExplicitWorkTag
         return when (profile) {
             FocusProfile.ALL -> true
-            FocusProfile.WORK -> normalized in workKeywords
-            FocusProfile.PERSONAL -> normalized !in workKeywords
-            FocusProfile.NIGHT -> false
+            FocusProfile.WORK -> matchesWork
+            FocusProfile.PERSONAL -> !matchesWork && normalizedTags.none { it in personalBlockedTags }
+            FocusProfile.NIGHT -> !nightAllowImportantOnly
         }
     }
 }

@@ -10,24 +10,32 @@ import com.example.tide.data.entity.AlarmMapEntity
 import com.example.tide.data.entity.AdvancedRecurrenceType
 import com.example.tide.data.entity.CadencePresetEntity
 import com.example.tide.data.entity.CadencePresetType
+import com.example.tide.data.entity.ChecklistItemEntity
+import com.example.tide.data.entity.ReminderAttachmentEntity
 import com.example.tide.data.entity.DayOfWeek
 import com.example.tide.data.entity.EventLogEntity
 import com.example.tide.data.entity.EventType
 import com.example.tide.data.entity.InstanceKind
 import com.example.tide.data.entity.InstanceStatus
+import com.example.tide.data.entity.QuickActionType
 import com.example.tide.data.entity.RecurrenceRule
 import com.example.tide.data.entity.RecurrenceUnit
 import com.example.tide.data.entity.ReminderEntity
 import com.example.tide.data.entity.ReminderPriority
+import com.example.tide.data.entity.ReminderSound
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.ScheduleEntity
 import com.example.tide.data.entity.ScheduledInstanceEntity
 import com.example.tide.data.entity.TemplateEntity
 import com.example.tide.data.entity.TimezonePolicy
+import com.example.tide.settings.AppLanguage
+import com.example.tide.settings.CategoryColorStyle
 import com.example.tide.scheduler.workers.ReconciliationWorker
 import com.example.tide.settings.AppSettings
+import com.example.tide.settings.FocusProfile
 import com.example.tide.settings.QuietHoursMode
 import com.example.tide.settings.ReliabilitySettings
+import com.example.tide.settings.ThemeMode
 import com.example.tide.settings.dataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -50,6 +58,8 @@ class ExportManager(private val context: Context) {
                     .put("schedules", schedulesToJson(database.scheduleDao().getAllSync()))
                     .put("scheduledInstances", scheduledInstancesToJson(database.scheduledInstanceDao().getAllSync()))
                     .put("alarmMap", alarmMapsToJson(database.alarmMapDao().getAllSync()))
+                    .put("checklistItems", checklistItemsToJson(database.checklistItemDao().getAllSync()))
+                    .put("attachments", attachmentsToJson(database.reminderAttachmentDao().getAllSync()))
                     .put("eventLog", eventLogsToJson(database.eventLogDao().getAllSync()))
                     .put("cadencePresets", cadenceToJson(database.cadencePresetDao().getAllSync()))
                     .put("templates", templatesToJson(database.templateDao().getAllTemplatesSync()))
@@ -91,6 +101,8 @@ class ExportManager(private val context: Context) {
                     database.alarmMapDao().deleteAll()
                     database.scheduledInstanceDao().deleteAll()
                     database.scheduleDao().deleteAll()
+                    database.checklistItemDao().deleteAll()
+                    database.reminderAttachmentDao().deleteAll()
                     database.reminderDao().deleteAll()
                     database.cadencePresetDao().deleteAll()
                     database.templateDao().deleteAll()
@@ -130,7 +142,16 @@ class ExportManager(private val context: Context) {
                                 timezonePolicy = TimezonePolicy.valueOf(
                                     json.optString("timezonePolicy", TimezonePolicy.WALL_CLOCK_LOCAL.name)
                                 ),
-                                dueAt = json.optLong("dueAt", 0L).takeIf { it > 0L }?.let { Instant.ofEpochMilli(it) }
+                                dueAt = json.optLong("dueAt", 0L).takeIf { it > 0L }?.let { Instant.ofEpochMilli(it) },
+                                tags = json.optString("tags").takeIf { it.isNotBlank() },
+                                isSticky = json.optBoolean("isSticky", false),
+                                quickActionType = json.optString("quickActionType").takeIf { it.isNotBlank() }?.let {
+                                    runCatching { QuickActionType.valueOf(it) }.getOrNull()
+                                },
+                                quickActionData = json.optString("quickActionData").takeIf { it.isNotBlank() },
+                                notificationSound = json.optString("notificationSound").takeIf { it.isNotBlank() }?.let {
+                                    runCatching { ReminderSound.valueOf(it) }.getOrNull()
+                                }
                             )
                         )
                     }
@@ -196,6 +217,44 @@ class ExportManager(private val context: Context) {
                     }
                 }
 
+                root.optJSONArray("checklistItems")?.let { array ->
+                    for (index in 0 until array.length()) {
+                        val json = array.getJSONObject(index)
+                        database.checklistItemDao().insert(
+                            ChecklistItemEntity(
+                                id = json.getString("id"),
+                                reminderId = json.getString("reminderId"),
+                                title = json.getString("title"),
+                                isDone = json.optBoolean("isDone", false),
+                                position = json.optInt("position", 0),
+                                createdAt = Instant.ofEpochMilli(json.getLong("createdAt")),
+                                updatedAt = Instant.ofEpochMilli(json.getLong("updatedAt"))
+                            )
+                        )
+                    }
+                }
+
+                root.optJSONArray("attachments")?.let { array ->
+                    for (index in 0 until array.length()) {
+                        val json = array.getJSONObject(index)
+                        database.reminderAttachmentDao().insertAll(
+                            listOf(
+                                ReminderAttachmentEntity(
+                                    id = json.getString("id"),
+                                    reminderId = json.getString("reminderId"),
+                                    contentUri = json.getString("contentUri"),
+                                    displayName = json.optString("displayName", "Attachment"),
+                                    mimeType = json.optString("mimeType").takeIf { it.isNotBlank() },
+                                    sizeBytes = json.optLong("sizeBytes", -1L).takeIf { it >= 0L },
+                                    position = json.optInt("position", 0),
+                                    createdAt = Instant.ofEpochMilli(json.getLong("createdAt")),
+                                    updatedAt = Instant.ofEpochMilli(json.getLong("updatedAt"))
+                                )
+                            )
+                        )
+                    }
+                }
+
                 root.optJSONArray("templates")?.let { array ->
                     for (index in 0 until array.length()) {
                         val json = array.getJSONObject(index)
@@ -235,6 +294,7 @@ class ExportManager(private val context: Context) {
             .put("quietHoursStart", appSettings.quietHoursStart.first().toString())
             .put("quietHoursEnd", appSettings.quietHoursEnd.first().toString())
             .put("quietHoursMode", appSettings.quietHoursMode.first().name)
+            .put("focusProfile", appSettings.focusProfile.first().name)
             .put("defaultTimeOfDay", appSettings.defaultTimeOfDay.first().toString())
             .put("defaultOneShotCadence", appSettings.defaultOneShotCadence.first())
             .put("defaultMonthlyCadence", appSettings.defaultMonthlyCadence.first())
@@ -244,6 +304,19 @@ class ExportManager(private val context: Context) {
             .put("customYearlyCadenceOffsets", appSettings.customYearlyCadenceOffsets.first())
             .put("rollingWindowDays", appSettings.rollingWindowDays.first())
             .put("debugMode", appSettings.debugMode.first())
+            .put("themeMode", appSettings.themeMode.first().name)
+            .put("useDynamicColor", appSettings.useDynamicColor.first())
+            .put("categoryColorStyle", appSettings.categoryColorStyle.first().name)
+            .put("categoryColorOverrides", appSettings.categoryColorOverrides.first())
+            .put("appLanguage", appSettings.appLanguage.first().name)
+            .put("focusWorkKeywords", appSettings.focusWorkKeywords.first())
+            .put("focusMutedTags", appSettings.focusMutedTags.first())
+            .put("focusWorkAllowedTags", appSettings.focusWorkAllowedTags.first())
+            .put("focusPersonalBlockedTags", appSettings.focusPersonalBlockedTags.first())
+            .put("focusNightAllowImportantOnly", appSettings.focusNightAllowImportantOnly.first())
+            .put("widgetMaxItems", appSettings.widgetMaxItems.first())
+            .put("widgetShowDoneAction", appSettings.widgetShowDoneAction.first())
+            .put("widgetShowSnoozeAction", appSettings.widgetShowSnoozeAction.first())
             .put("lastAuditRun", appSettings.lastAuditRun.first())
             .put("canScheduleExactAlarms", reliability.canScheduleExactAlarms.first())
             .put("notificationsEnabled", reliability.notificationsEnabled.first())
@@ -262,6 +335,10 @@ class ExportManager(private val context: Context) {
         appSettings.setQuietHoursMode(
             runCatching { QuietHoursMode.valueOf(quietMode) }.getOrDefault(QuietHoursMode.SILENT)
         )
+        val focusProfile = json.optString("focusProfile", FocusProfile.ALL.name)
+        appSettings.setFocusProfile(
+            runCatching { FocusProfile.valueOf(focusProfile) }.getOrDefault(FocusProfile.ALL)
+        )
 
         val defaultTime = LocalTime.parse(json.optString("defaultTimeOfDay", "09:00"))
         appSettings.setDefaultTime(defaultTime.hour, defaultTime.minute)
@@ -277,6 +354,26 @@ class ExportManager(private val context: Context) {
         )
         appSettings.setRollingWindowDays(json.optInt("rollingWindowDays", 90))
         appSettings.setDebugMode(json.optBoolean("debugMode", false))
+        val themeMode = json.optString("themeMode", ThemeMode.SYSTEM.name)
+        appSettings.setThemeMode(runCatching { ThemeMode.valueOf(themeMode) }.getOrDefault(ThemeMode.SYSTEM))
+        appSettings.setUseDynamicColor(json.optBoolean("useDynamicColor", true))
+        val categoryColorStyle = json.optString("categoryColorStyle", CategoryColorStyle.EXPRESSIVE.name)
+        appSettings.setCategoryColorStyle(
+            runCatching { CategoryColorStyle.valueOf(categoryColorStyle) }.getOrDefault(CategoryColorStyle.EXPRESSIVE)
+        )
+        appSettings.setCategoryColorOverrides(json.optString("categoryColorOverrides", ""))
+        val appLanguage = json.optString("appLanguage", AppLanguage.ENGLISH.name)
+        appSettings.setAppLanguage(runCatching { AppLanguage.valueOf(appLanguage) }.getOrDefault(AppLanguage.ENGLISH))
+        appSettings.setFocusWorkKeywords(json.optString("focusWorkKeywords", "work,office,career,project,meeting"))
+        appSettings.setFocusMutedTags(json.optString("focusMutedTags", ""))
+        appSettings.setFocusWorkAllowedTags(json.optString("focusWorkAllowedTags", ""))
+        appSettings.setFocusPersonalBlockedTags(json.optString("focusPersonalBlockedTags", ""))
+        appSettings.setFocusNightAllowImportantOnly(json.optBoolean("focusNightAllowImportantOnly", true))
+        appSettings.setWidgetOptions(
+            maxItems = json.optInt("widgetMaxItems", 5),
+            showDoneAction = json.optBoolean("widgetShowDoneAction", true),
+            showSnoozeAction = json.optBoolean("widgetShowSnoozeAction", true)
+        )
         appSettings.setLastAuditRun(json.optLong("lastAuditRun", 0L))
 
         reliability.setCanScheduleExactAlarms(json.optBoolean("canScheduleExactAlarms", false))
@@ -302,6 +399,47 @@ class ExportManager(private val context: Context) {
                     .put("updatedAt", reminder.updatedAt.toEpochMilli())
                     .put("timezonePolicy", reminder.timezonePolicy.name)
                     .put("dueAt", reminder.dueAt?.toEpochMilli())
+                    .put("tags", reminder.tags)
+                    .put("isSticky", reminder.isSticky)
+                    .put("quickActionType", reminder.quickActionType?.name)
+                    .put("quickActionData", reminder.quickActionData)
+                    .put("notificationSound", reminder.notificationSound?.name)
+            )
+        }
+        return array
+    }
+
+    private fun checklistItemsToJson(values: List<ChecklistItemEntity>): JSONArray {
+        val array = JSONArray()
+        values.forEach { item ->
+            array.put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("reminderId", item.reminderId)
+                    .put("title", item.title)
+                    .put("isDone", item.isDone)
+                    .put("position", item.position)
+                    .put("createdAt", item.createdAt.toEpochMilli())
+                    .put("updatedAt", item.updatedAt.toEpochMilli())
+            )
+        }
+        return array
+    }
+
+    private fun attachmentsToJson(values: List<ReminderAttachmentEntity>): JSONArray {
+        val array = JSONArray()
+        values.forEach { item ->
+            array.put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("reminderId", item.reminderId)
+                    .put("contentUri", item.contentUri)
+                    .put("displayName", item.displayName)
+                    .put("mimeType", item.mimeType)
+                    .put("sizeBytes", item.sizeBytes)
+                    .put("position", item.position)
+                    .put("createdAt", item.createdAt.toEpochMilli())
+                    .put("updatedAt", item.updatedAt.toEpochMilli())
             )
         }
         return array

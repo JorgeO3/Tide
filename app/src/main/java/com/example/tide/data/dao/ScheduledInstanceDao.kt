@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.example.tide.data.entity.InstanceStatus
+import com.example.tide.data.entity.ReminderPriority
 import com.example.tide.data.entity.ScheduledInstanceEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
@@ -14,7 +15,18 @@ data class UpcomingScheduledReminderRow(
     val instanceId: String,
     val reminderId: String,
     val scheduledAt: Instant,
-    val reminderTitle: String
+    val reminderTitle: String,
+    val reminderCategory: String,
+    val reminderPriority: ReminderPriority
+)
+
+data class CalendarScheduledRow(
+    val instanceId: String,
+    val reminderId: String,
+    val scheduledAt: Instant,
+    val reminderTitle: String,
+    val reminderCategory: String,
+    val status: InstanceStatus
 )
 
 @Dao
@@ -56,7 +68,28 @@ interface ScheduledInstanceDao {
             si.instanceId AS instanceId,
             si.reminderId AS reminderId,
             si.scheduledAt AS scheduledAt,
-            r.title AS reminderTitle
+            r.title AS reminderTitle,
+            r.category AS reminderCategory,
+            si.status AS status
+        FROM scheduled_instances si
+        INNER JOIN reminders r ON r.id = si.reminderId
+        WHERE r.archived = 0
+            AND si.scheduledAt >= :start
+            AND si.scheduledAt < :end
+        ORDER BY si.scheduledAt ASC
+        """
+    )
+    fun getCalendarItemsInRange(start: Instant, end: Instant): Flow<List<CalendarScheduledRow>>
+
+    @Query(
+        """
+        SELECT
+            si.instanceId AS instanceId,
+            si.reminderId AS reminderId,
+            si.scheduledAt AS scheduledAt,
+            r.title AS reminderTitle,
+            r.category AS reminderCategory,
+            r.priority AS reminderPriority
         FROM scheduled_instances si
         INNER JOIN reminders r ON r.id = si.reminderId
         WHERE si.status = 'SCHEDULED' AND r.archived = 0

@@ -7,6 +7,7 @@ import com.example.tide.data.entity.InstanceKind
 import com.example.tide.data.entity.ScheduleEntity
 import com.example.tide.data.repository.TideServiceLocator
 import com.example.tide.ui.utils.StableList
+import com.example.tide.util.TagCodec
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -32,6 +33,8 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
     private val settingsRepository = TideServiceLocator.settingsRepository(application)
     private val _uiState = MutableStateFlow(RecurringUiState())
     val uiState: StateFlow<RecurringUiState> = _uiState.asStateFlow()
+    private val selectedTag = MutableStateFlow<String?>(null)
+    private val searchQuery = MutableStateFlow("")
 
     private val _messages = MutableSharedFlow<String>()
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -43,19 +46,43 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
         if (activated) return
         activated = true
         viewModelScope.launch {
+            val filtersFlow = combine(selectedTag, searchQuery) { tag, query ->
+                tag to query
+            }
             combine(
                 repository.recurringReminders(),
                 repository.allSchedules(),
                 repository.upcomingScheduled(50),
+                filtersFlow,
                 settingsRepository.use24HourFormat
-            ) { reminders, schedules, upcoming, use24h ->
+            ) { reminders, schedules, upcoming, filters, use24h ->
+                val activeTag = filters.first
+                val query = filters.second
                 val scheduleMap = schedules.associateBy { it.reminderId }
                 val nextDueMap = upcoming
                     .filter { it.kind == InstanceKind.DUE }
                     .groupBy { it.reminderId }
                     .mapValues { (_, instances) -> instances.minByOrNull { it.scheduledAt } }
+                val normalizedQuery = query.trim().lowercase()
+                val allTags = reminders
+                    .flatMap { TagCodec.deserialize(it.tags) }
+                    .distinct()
+                    .sortedBy { it.lowercase() }
 
                 val sections = reminders
+                    .filter { reminder ->
+                        activeTag == null || TagCodec.deserialize(reminder.tags).contains(activeTag)
+                    }
+                    .filter { reminder ->
+                        if (normalizedQuery.isBlank()) {
+                            true
+                        } else {
+                            reminder.title.lowercase().contains(normalizedQuery) ||
+                                reminder.notes.orEmpty().lowercase().contains(normalizedQuery) ||
+                                reminder.category.lowercase().contains(normalizedQuery) ||
+                                TagCodec.deserialize(reminder.tags).any { it.lowercase().contains(normalizedQuery) }
+                        }
+                    }
                     .groupBy { it.category.ifBlank { "Other" } }
                     .toSortedMap(compareBy { it })
                     .map { entry ->
@@ -69,14 +96,21 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
                                     notes = reminder.notes,
                                     nextOccurrenceText = formatNextOccurrence(nextDue, use24h),
                                     cadenceBadge = formatCadenceBadge(schedule),
-                                    nextOccurrenceAt = nextDue
+                                    nextOccurrenceAt = nextDue,
+                                    tags = TagCodec.deserialize(reminder.tags)
                                 )
                             }
                             .sortedBy { it.nextOccurrenceAt ?: Instant.MAX }
                         RecurringSection(category = entry.key, reminders = StableList(items))
                     }
 
-                RecurringUiState(sections = StableList(sections), use24HourFormat = use24h)
+                RecurringUiState(
+                    sections = StableList(sections),
+                    selectedTag = activeTag,
+                    availableTags = StableList(allTags),
+                    searchQuery = query,
+                    use24HourFormat = use24h
+                )
             }.flowOn(Dispatchers.Default)
                 .debounce(50)
                 .distinctUntilChanged()
@@ -90,10 +124,21 @@ class RecurringViewModel(application: Application) : AndroidViewModel(applicatio
             _messages.emit("$title deleted")
         }
     }
+
+    fun setTagFilter(value: String?) {
+        selectedTag.value = value
+    }
+
+    fun updateSearchQuery(value: String) {
+        searchQuery.value = value
+    }
 }
 
 data class RecurringUiState(
     val sections: StableList<RecurringSection> = StableList(),
+    val selectedTag: String? = null,
+    val availableTags: StableList<String> = StableList(),
+    val searchQuery: String = "",
     val use24HourFormat: Boolean = false
 )
 
@@ -108,7 +153,8 @@ data class RecurringReminderItem(
     val notes: String?,
     val nextOccurrenceText: String,
     val cadenceBadge: String,
-    val nextOccurrenceAt: Instant?
+    val nextOccurrenceAt: Instant?,
+    val tags: List<String> = emptyList()
 )
 
 private fun formatCadenceBadge(schedule: ScheduleEntity?): String {

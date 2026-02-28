@@ -9,6 +9,7 @@ import com.example.tide.data.entity.ReminderPriority
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.ScheduleEntity
 import com.example.tide.data.entity.TimezonePolicy
+import com.example.tide.scheduler.TideScheduler
 import io.kotest.matchers.shouldBe
 import io.mockk.*
 import kotlinx.coroutines.test.runTest
@@ -21,27 +22,33 @@ class ReminderRepositoryTest {
 
     private val context = mockk<Context>(relaxed = true)
     private val reminderDao = mockk<ReminderDao>()
+    private val checklistItemDao = mockk<ChecklistItemDao>(relaxed = true)
+    private val reminderAttachmentDao = mockk<ReminderAttachmentDao>(relaxed = true)
     private val scheduleDao = mockk<ScheduleDao>()
     private val templateDao = mockk<TemplateDao>()
     private val scheduledInstanceDao = mockk<ScheduledInstanceDao>()
     private val cadencePresetDao = mockk<CadencePresetDao>()
     private val eventLogDao = mockk<EventLogDao>()
     private val workManager = mockk<WorkManager>()
+    private val scheduler = mockk<TideScheduler>(relaxed = true)
     
     private lateinit var repository: ReminderRepository
 
     @Before
     fun setup() {
         repository = ReminderRepository(
-            context, 
-            null, 
-            reminderDao, 
-            scheduleDao, 
-            templateDao, 
-            scheduledInstanceDao, 
-            cadencePresetDao, 
-            eventLogDao,
-            workManager
+            context = context,
+            database = null,
+            reminderDao = reminderDao,
+            checklistItemDao = checklistItemDao,
+            reminderAttachmentDao = reminderAttachmentDao,
+            scheduleDao = scheduleDao,
+            templateDao = templateDao,
+            scheduledInstanceDao = scheduledInstanceDao,
+            cadencePresetDao = cadencePresetDao,
+            eventLogDao = eventLogDao,
+            workManager = workManager,
+            scheduler = scheduler
         )
     }
 
@@ -81,14 +88,18 @@ class ReminderRepositoryTest {
         val reminderId = "to-delete"
         
         coEvery { reminderDao.delete(reminderId) } returns Unit
+        coEvery { scheduledInstanceDao.getByReminderIdSync(reminderId) } returns emptyList()
         coEvery { scheduleDao.deleteByReminderId(reminderId) } returns Unit
         coEvery { scheduledInstanceDao.deleteByReminderId(reminderId) } returns Unit
+        coEvery { checklistItemDao.deleteByReminderId(reminderId) } returns Unit
         every { workManager.enqueueUniqueWork(any<String>(), any<ExistingWorkPolicy>(), any<androidx.work.OneTimeWorkRequest>()) } returns mockk()
 
         repository.deleteReminder(reminderId)
 
         coVerify { 
             reminderDao.delete(reminderId)
+            checklistItemDao.deleteByReminderId(reminderId)
+            reminderAttachmentDao.deleteByReminderId(reminderId)
             scheduleDao.deleteByReminderId(reminderId)
             scheduledInstanceDao.deleteByReminderId(reminderId)
         }

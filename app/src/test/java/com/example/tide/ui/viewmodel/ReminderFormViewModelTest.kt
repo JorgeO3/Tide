@@ -2,6 +2,8 @@ package com.example.tide.ui.viewmodel
 
 import android.app.Application
 import com.example.tide.data.entity.ReminderPriority
+import com.example.tide.data.entity.QuickActionType
+import com.example.tide.data.entity.ReminderSound
 import com.example.tide.data.entity.ReminderType
 import com.example.tide.data.entity.TemplateEntity
 import com.example.tide.data.repository.ReminderRepository
@@ -132,6 +134,45 @@ class ReminderFormViewModelTest {
             (event is ReminderFormEvent.Message && event.value.contains("Database error")) shouldBe true
             
             viewModel.uiState.value.isSaving shouldBe false
+        }
+    }
+
+    @Test
+    fun `when saving enriched reminder, draft contains tags sticky quick action sound and checklist`() = runTest {
+        viewModel.initialize(mode = "create", reminderId = null)
+        viewModel.updateTitle("Plan trip")
+        viewModel.updateTagsInput("travel, urgent")
+        viewModel.updateSticky(true)
+        viewModel.updateQuickActionType(QuickActionType.URL)
+        viewModel.updateQuickActionData("https://example.com")
+        viewModel.updateNotificationSound(ReminderSound.BELL)
+        viewModel.updateChecklistInput("Book flights")
+        viewModel.addChecklistItem()
+        viewModel.addAttachment(
+            contentUri = "content://demo/doc",
+            displayName = "doc.pdf",
+            mimeType = "application/pdf",
+            sizeBytes = 2048L
+        )
+
+        coEvery { reminderRepository.saveReminder(any()) } returns "saved-id"
+
+        viewModel.save()
+
+        coVerify {
+            reminderRepository.saveReminder(
+                match {
+                    it.tags == listOf("travel", "urgent") &&
+                        it.isSticky == true &&
+                        it.quickActionType == QuickActionType.URL &&
+                        it.quickActionData == "https://example.com" &&
+                        it.notificationSound == ReminderSound.BELL &&
+                        it.checklistItems.size == 1 &&
+                        it.checklistItems.first().title == "Book flights" &&
+                        it.attachments.size == 1 &&
+                        it.attachments.first().displayName == "doc.pdf"
+                }
+            )
         }
     }
 }

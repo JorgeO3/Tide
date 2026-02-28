@@ -19,6 +19,7 @@ import com.example.tide.settings.FocusProfile
 import com.example.tide.settings.QuietHoursMode
 import com.example.tide.settings.QuietHoursPolicy
 import com.example.tide.settings.dataStore
+import com.example.tide.util.TagCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -106,6 +107,28 @@ class NotificationWorker(
             val quietEnd = appSettings.quietHoursEnd.first()
             val quietMode = appSettings.quietHoursMode.first()
             val focusProfile = appSettings.focusProfile.first()
+            val focusWorkKeywords = appSettings.focusWorkKeywords.first()
+                .split(',')
+                .map { it.trim().lowercase() }
+                .filter { it.isNotBlank() }
+                .toSet()
+                .ifEmpty { setOf("work", "office", "career", "project", "meeting") }
+            val focusMutedTags = appSettings.focusMutedTags.first()
+                .split(',')
+                .map { it.trim().lowercase() }
+                .filter { it.isNotBlank() }
+                .toSet()
+            val focusWorkAllowedTags = appSettings.focusWorkAllowedTags.first()
+                .split(',')
+                .map { it.trim().lowercase() }
+                .filter { it.isNotBlank() }
+                .toSet()
+            val focusPersonalBlockedTags = appSettings.focusPersonalBlockedTags.first()
+                .split(',')
+                .map { it.trim().lowercase() }
+                .filter { it.isNotBlank() }
+                .toSet()
+            val focusNightAllowImportantOnly = appSettings.focusNightAllowImportantOnly.first()
             val isQuietHours = QuietHoursPolicy.isWithinQuietHours(
                 candidate = now.atZone(ZoneId.systemDefault()).toLocalTime(),
                 start = quietStart,
@@ -114,6 +137,12 @@ class NotificationWorker(
             if (!FocusProfileNotificationPolicy.shouldPost(
                     profile = focusProfile,
                     category = reminder.category,
+                    tags = TagCodec.deserialize(reminder.tags),
+                    workKeywords = focusWorkKeywords,
+                    mutedTags = focusMutedTags,
+                    workAllowedTags = focusWorkAllowedTags,
+                    personalBlockedTags = focusPersonalBlockedTags,
+                    nightAllowImportantOnly = focusNightAllowImportantOnly,
                     priority = reminder.priority
                 )
             ) {

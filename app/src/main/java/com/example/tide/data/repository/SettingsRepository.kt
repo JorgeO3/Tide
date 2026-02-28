@@ -3,6 +3,7 @@ package com.example.tide.data.repository
 import android.content.Context
 import com.example.tide.settings.AppSettings
 import com.example.tide.settings.AppLanguage
+import com.example.tide.settings.CategoryColorStyle
 import com.example.tide.settings.FocusProfile
 import com.example.tide.settings.QuietHoursMode
 import com.example.tide.settings.ReliabilitySettings
@@ -33,7 +34,17 @@ class SettingsRepository(context: Context) {
     val use24HourFormat: Flow<Boolean> = appSettings.use24HourFormat
     val themeMode: Flow<ThemeMode> = appSettings.themeMode
     val useDynamicColor: Flow<Boolean> = appSettings.useDynamicColor
+    val categoryColorStyle: Flow<CategoryColorStyle> = appSettings.categoryColorStyle
+    val categoryColorOverrides: Flow<String> = appSettings.categoryColorOverrides
     val appLanguage: Flow<AppLanguage> = appSettings.appLanguage
+    val focusWorkKeywords: Flow<String> = appSettings.focusWorkKeywords
+    val focusMutedTags: Flow<String> = appSettings.focusMutedTags
+    val focusWorkAllowedTags: Flow<String> = appSettings.focusWorkAllowedTags
+    val focusPersonalBlockedTags: Flow<String> = appSettings.focusPersonalBlockedTags
+    val focusNightAllowImportantOnly: Flow<Boolean> = appSettings.focusNightAllowImportantOnly
+    val widgetMaxItems: Flow<Int> = appSettings.widgetMaxItems
+    val widgetShowDoneAction: Flow<Boolean> = appSettings.widgetShowDoneAction
+    val widgetShowSnoozeAction: Flow<Boolean> = appSettings.widgetShowSnoozeAction
 
     val canScheduleExactAlarms: Flow<Boolean> = reliabilitySettings.canScheduleExactAlarms
     val notificationsEnabled: Flow<Boolean> = reliabilitySettings.notificationsEnabled
@@ -52,7 +63,16 @@ class SettingsRepository(context: Context) {
     suspend fun setTimeFormat(use24h: Boolean) = appSettings.setTimeFormat(use24h)
     suspend fun setThemeMode(mode: ThemeMode) = appSettings.setThemeMode(mode)
     suspend fun setUseDynamicColor(enabled: Boolean) = appSettings.setUseDynamicColor(enabled)
+    suspend fun setCategoryColorStyle(style: CategoryColorStyle) = appSettings.setCategoryColorStyle(style)
+    suspend fun setCategoryColorOverrides(value: String) = appSettings.setCategoryColorOverrides(value)
     suspend fun setAppLanguage(language: AppLanguage) = appSettings.setAppLanguage(language)
+    suspend fun setFocusWorkKeywords(value: String) = appSettings.setFocusWorkKeywords(value)
+    suspend fun setFocusMutedTags(value: String) = appSettings.setFocusMutedTags(value)
+    suspend fun setFocusWorkAllowedTags(value: String) = appSettings.setFocusWorkAllowedTags(value)
+    suspend fun setFocusPersonalBlockedTags(value: String) = appSettings.setFocusPersonalBlockedTags(value)
+    suspend fun setFocusNightAllowImportantOnly(enabled: Boolean) = appSettings.setFocusNightAllowImportantOnly(enabled)
+    suspend fun setWidgetOptions(maxItems: Int, showDoneAction: Boolean, showSnoozeAction: Boolean) =
+        appSettings.setWidgetOptions(maxItems, showDoneAction, showSnoozeAction)
 
     suspend fun setDefaultTimeOfDay(value: LocalTime) =
         appSettings.setDefaultTime(value.hour, value.minute)

@@ -1,5 +1,6 @@
 package com.example.tide.ui
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -17,12 +18,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import com.example.tide.ui.navigation.BottomTabsNavigator
 import com.example.tide.ui.navigation.ExpressiveDockFab
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.navigation.dockDestinations
 import com.example.tide.ui.screens.*
 import androidx.compose.animation.core.CubicBezierEasing
+import kotlinx.coroutines.CancellationException
 
 private val EmphasizedEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 
@@ -47,6 +50,15 @@ fun TideApp(
 
     LaunchedEffect(currentRoute) {
         onRouteChanged(currentRoute)
+    }
+
+    PredictiveBackHandler(enabled = navController.previousBackStackEntry != null) { progress ->
+        try {
+            progress.collect { /* Progress is handled by system back animation */ }
+            navController.popBackStack()
+        } catch (_: CancellationException) {
+            // Gesture cancelled by the user; keep current destination.
+        }
     }
 
     Surface(
@@ -129,6 +141,8 @@ fun TideApp(
                     composable(TideRoutes.CADENCE_PRESETS) { CadencePresetsScreen(navController) }
                     composable(TideRoutes.EXPORT_IMPORT) { ExportImportScreen(navController) }
                     composable(TideRoutes.EVENT_LOG) { EventLogScreen(navController) }
+                    composable(TideRoutes.HABITS_DASHBOARD) { HabitsDashboardScreen(navController) }
+                    composable(TideRoutes.CALENDAR) { CalendarScreen(navController) }
                     
                     composable(
                         route = TideRoutes.REMINDER_FORM,
@@ -149,7 +163,12 @@ fun TideApp(
                     }
                     composable(
                         route = TideRoutes.REMINDER_DETAIL,
-                        arguments = listOf(navArgument("reminderId") { type = NavType.StringType })
+                        arguments = listOf(navArgument("reminderId") { type = NavType.StringType }),
+                        deepLinks = listOf(
+                            navDeepLink {
+                                uriPattern = TideRoutes.REMINDER_DETAIL_DEEP_LINK
+                            }
+                        )
                     ) { backStackEntry ->
                         ReminderDetailScreen(
                             navController = navController,

@@ -8,6 +8,7 @@ import com.example.tide.data.dao.*
 import com.example.tide.data.entity.CadencePresetEntity
 import com.example.tide.data.entity.ChecklistItemEntity
 import com.example.tide.data.entity.EventLogEntity
+import com.example.tide.data.entity.ReminderAttachmentEntity
 import com.example.tide.data.entity.RecurrenceRule
 import com.example.tide.data.entity.RecurrenceUnit
 import com.example.tide.data.entity.QuickActionType
@@ -20,10 +21,10 @@ import com.example.tide.data.entity.ScheduledInstanceEntity
 import com.example.tide.data.entity.TemplateEntity
 import com.example.tide.data.entity.TimezonePolicy
 import com.example.tide.scheduler.TideScheduler
-import com.example.tide.scheduler.workers.ReconciliationWorker
 import com.example.tide.scheduler.workers.ReconcileEnqueuer
 import com.example.tide.settings.AppSettings
 import com.example.tide.settings.dataStore
+import com.example.tide.util.LocalAttachmentManager
 import com.example.tide.util.TagCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -37,6 +38,7 @@ class ReminderRepository(
     private val database: TideDatabase?,
     private val reminderDao: ReminderDao,
     private val checklistItemDao: ChecklistItemDao,
+    private val reminderAttachmentDao: ReminderAttachmentDao,
     private val scheduleDao: ScheduleDao,
     private val templateDao: TemplateDao,
     private val scheduledInstanceDao: ScheduledInstanceDao,
@@ -46,6 +48,7 @@ class ReminderRepository(
     private val scheduler: TideScheduler = TideScheduler(context)
 ) {
     private val appSettings = AppSettings(context.dataStore)
+    private val attachmentManager = LocalAttachmentManager(context)
 
     // Reminders
     fun reminders(): Flow<List<ReminderEntity>> = reminderDao.getAllReminders()
@@ -63,6 +66,9 @@ class ReminderRepository(
     // Checklist
     fun checklistItems(reminderId: String): Flow<List<ChecklistItemEntity>> = checklistItemDao.getByReminderId(reminderId)
     suspend fun getChecklistItemsSync(reminderId: String): List<ChecklistItemEntity> = checklistItemDao.getByReminderIdSync(reminderId)
+    fun reminderAttachments(reminderId: String): Flow<List<ReminderAttachmentEntity>> = reminderAttachmentDao.getByReminderId(reminderId)
+    suspend fun getReminderAttachmentsSync(reminderId: String): List<ReminderAttachmentEntity> =
+        reminderAttachmentDao.getByReminderIdSync(reminderId)
 
     // Templates
     fun templates(): Flow<List<TemplateEntity>> = templateDao.getAllTemplates()
@@ -74,6 +80,8 @@ class ReminderRepository(
     // Instances
     fun upcomingScheduled(limit: Int = 10): Flow<List<ScheduledInstanceEntity>> = scheduledInstanceDao.getUpcomingScheduled(limit)
     fun scheduledInstancesByReminder(reminderId: String): Flow<List<ScheduledInstanceEntity>> = scheduledInstanceDao.getByReminderId(reminderId)
+    fun calendarItems(start: Instant, end: Instant): Flow<List<CalendarScheduledRow>> =
+        scheduledInstanceDao.getCalendarItemsInRange(start, end)
 
     // Presets & Events
     fun cadencePresets(): Flow<List<CadencePresetEntity>> = cadencePresetDao.getAll()
@@ -81,20 +89,24 @@ class ReminderRepository(
 
     suspend fun deleteReminder(id: String) {
         val instanceIds = scheduledInstanceDao.getByReminderIdSync(id).map { it.instanceId }
+        val attachmentsToCleanup = reminderAttachmentDao.getByReminderIdSync(id).map { it.contentUri }
         instanceIds.forEach { instanceId -> scheduler.cancelAlarm(instanceId) }
         if (database != null) {
             database.withTransaction {
                 reminderDao.delete(id)
                 checklistItemDao.deleteByReminderId(id)
+                reminderAttachmentDao.deleteByReminderId(id)
                 scheduleDao.deleteByReminderId(id)
                 scheduledInstanceDao.deleteByReminderId(id)
             }
         } else {
             reminderDao.delete(id)
             checklistItemDao.deleteByReminderId(id)
+            reminderAttachmentDao.deleteByReminderId(id)
             scheduleDao.deleteByReminderId(id)
             scheduledInstanceDao.deleteByReminderId(id)
         }
+        attachmentsToCleanup.forEach(attachmentManager::deleteIfAppManaged)
         enqueueReconcile("tide_reconcile_after_delete")
     }
 
@@ -102,6 +114,11 @@ class ReminderRepository(
         val now = Instant.now()
         val reminderId = draft.id ?: UUID.randomUUID().toString()
         val existing = draft.id?.let { reminderDao.getByIdSync(it) }
+        val existingAttachments = if (draft.id != null) {
+            reminderAttachmentDao.getByReminderIdSync(reminderId)
+        } else {
+            emptyList()
+        }
         val reminderType = draft.type
         val scheduledStartAt = draft.scheduledStartAt ?: existing?.dueAt ?: now
         
@@ -125,12 +142,23 @@ class ReminderRepository(
             notificationSound = draft.notificationSound ?: existing?.notificationSound
         )
         val checklistItems = mapChecklistItems(reminderId = reminderId, draft = draft, existing = existing)
+        val attachmentItems = mapAttachmentItems(reminderId = reminderId, draft = draft, existing = existing)
+        val retainedAttachmentIds = attachmentItems.map { it.id }.toSet()
+        val removedAttachmentUris = existingAttachments
+            .asSequence()
+            .filter { it.id !in retainedAttachmentIds }
+            .map { it.contentUri }
+            .toList()
         if (database != null) {
             database.withTransaction {
                 reminderDao.insert(reminderEntity)
                 checklistItemDao.deleteByReminderId(reminderId)
                 if (checklistItems.isNotEmpty()) {
                     checklistItemDao.insertAll(checklistItems)
+                }
+                reminderAttachmentDao.deleteByReminderId(reminderId)
+                if (attachmentItems.isNotEmpty()) {
+                    reminderAttachmentDao.insertAll(attachmentItems)
                 }
 
                 if (reminderType == ReminderType.RECURRING) {
@@ -166,6 +194,10 @@ class ReminderRepository(
             if (checklistItems.isNotEmpty()) {
                 checklistItemDao.insertAll(checklistItems)
             }
+            reminderAttachmentDao.deleteByReminderId(reminderId)
+            if (attachmentItems.isNotEmpty()) {
+                reminderAttachmentDao.insertAll(attachmentItems)
+            }
 
             if (reminderType == ReminderType.RECURRING) {
                 val recurrenceRule = draft.recurrenceRule ?: run {
@@ -195,6 +227,7 @@ class ReminderRepository(
             }
         }
 
+        removedAttachmentUris.forEach(attachmentManager::deleteIfAppManaged)
         enqueueReconcile("tide_reconcile_after_save")
         return reminderId
     }
@@ -229,6 +262,12 @@ class ReminderRepository(
 
     suspend fun deleteChecklistItem(itemId: String) {
         checklistItemDao.delete(itemId)
+    }
+
+    suspend fun deleteAttachment(attachmentId: String) {
+        val attachment = reminderAttachmentDao.getByIdSync(attachmentId) ?: return
+        reminderAttachmentDao.deleteById(attachmentId)
+        attachmentManager.deleteIfAppManaged(attachment.contentUri)
     }
 
     suspend fun saveTemplate(template: TemplateEntity) {
@@ -271,6 +310,32 @@ class ReminderRepository(
         }.filter { it.title.isNotBlank() }
         return current
     }
+
+    private fun mapAttachmentItems(
+        reminderId: String,
+        draft: ReminderDraft,
+        existing: ReminderEntity?
+    ): List<ReminderAttachmentEntity> {
+        val now = Instant.now()
+        return draft.attachments.mapIndexedNotNull { index, item ->
+            val uri = item.contentUri.trim()
+            if (uri.isBlank()) {
+                null
+            } else {
+                ReminderAttachmentEntity(
+                    id = item.id ?: UUID.randomUUID().toString(),
+                    reminderId = reminderId,
+                    contentUri = uri,
+                    displayName = item.displayName.trim().ifBlank { "Attachment" },
+                    mimeType = item.mimeType?.trim()?.ifBlank { null },
+                    sizeBytes = item.sizeBytes,
+                    position = index,
+                    createdAt = item.createdAt ?: existing?.createdAt ?: now,
+                    updatedAt = now
+                )
+            }
+        }
+    }
 }
 
 data class ReminderDraft(
@@ -289,12 +354,22 @@ data class ReminderDraft(
     val quickActionType: QuickActionType? = null,
     val quickActionData: String? = null,
     val notificationSound: ReminderSound? = null,
-    val checklistItems: List<ChecklistItemDraft> = emptyList()
+    val checklistItems: List<ChecklistItemDraft> = emptyList(),
+    val attachments: List<AttachmentDraft> = emptyList()
 )
 
 data class ChecklistItemDraft(
     val id: String? = null,
     val title: String,
     val isDone: Boolean = false,
+    val createdAt: Instant? = null
+)
+
+data class AttachmentDraft(
+    val id: String? = null,
+    val contentUri: String,
+    val displayName: String,
+    val mimeType: String? = null,
+    val sizeBytes: Long? = null,
     val createdAt: Instant? = null
 )

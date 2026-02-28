@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.tide.R
+import com.example.tide.ui.theme.categoryContainerColor
+import com.example.tide.ui.theme.categoryOnContainerColor
 import com.example.tide.ui.theme.spacing
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.OneShotViewModel
@@ -130,11 +133,38 @@ fun RemindersScreen(
                 contentPadding = PaddingValues(bottom = 100.dp, top = MaterialTheme.spacing.small),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
             ) {
+                item {
+                    val query = if (selectedTabIndex == 0) oneShotState.searchQuery else recurringState.searchQuery
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = {
+                            if (selectedTabIndex == 0) {
+                                oneShotVm.updateSearchQuery(it)
+                            } else {
+                                recurringVm.updateSearchQuery(it)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MaterialTheme.spacing.screenPadding),
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        label = { Text(stringResource(R.string.label_search)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, null) }
+                    )
+                }
                 if (selectedTabIndex == 0) {
                     item {
                         TaskFilters(
                             selected = oneShotState.selectedFilter,
                             onSelect = oneShotVm::setFilter
+                        )
+                    }
+                    item {
+                        TagFilters(
+                            selected = oneShotState.selectedTag,
+                            tags = oneShotState.availableTags,
+                            onSelect = oneShotVm::setTagFilter
                         )
                     }
 
@@ -154,10 +184,19 @@ fun RemindersScreen(
                             icon = Icons.AutoMirrored.Rounded.Assignment,
                             onClick = { navController.navigate(TideRoutes.reminderDetail(item.id)) },
                             onEdit = { navController.navigate(TideRoutes.reminderForm("edit", item.id)) },
-                            onDelete = { reminderToDelete = item.id to item.title }
+                            onDelete = { reminderToDelete = item.id to item.title },
+                            tags = item.tags
                         )
                     }
                 } else {
+                    item {
+                        TagFilters(
+                            selected = recurringState.selectedTag,
+                            tags = recurringState.availableTags,
+                            onSelect = recurringVm::setTagFilter
+                        )
+                    }
+
                     if (recurringState.sections.isEmpty()) {
                         item { EmptyState(stringResource(R.string.empty_schedule)) }
                     }
@@ -176,7 +215,8 @@ fun RemindersScreen(
                                 icon = Icons.Rounded.Repeat,
                                 onClick = { navController.navigate(TideRoutes.reminderDetail(item.id)) },
                                 onEdit = { navController.navigate(TideRoutes.reminderForm("edit", item.id)) },
-                                onDelete = { reminderToDelete = item.id to item.title }
+                                onDelete = { reminderToDelete = item.id to item.title },
+                                tags = item.tags
                             )
                         }
                     }
@@ -234,6 +274,38 @@ private fun TaskFilters(selected: OneShotFilter, onSelect: (OneShotFilter) -> Un
 }
 
 @Composable
+private fun TagFilters(
+    selected: String?,
+    tags: List<String>,
+    onSelect: (String?) -> Unit
+) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaterialTheme.spacing.screenPadding),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        contentPadding = PaddingValues(vertical = MaterialTheme.spacing.extraSmall)
+    ) {
+        item {
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                label = { Text(stringResource(R.string.filter_all_tags)) },
+                shape = MaterialTheme.shapes.small
+            )
+        }
+        items(tags.take(6), key = { it }) { tag ->
+            FilterChip(
+                selected = selected == tag,
+                onClick = { onSelect(if (selected == tag) null else tag) },
+                label = { Text("#$tag") },
+                shape = MaterialTheme.shapes.small
+            )
+        }
+    }
+}
+
+@Composable
 private fun UnifiedReminderCard(
     title: String,
     subtitle: String,
@@ -241,9 +313,12 @@ private fun UnifiedReminderCard(
     icon: ImageVector,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    tags: List<String> = emptyList()
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val categoryContainer = categoryContainerColor(category)
+    val categoryOnContainer = categoryOnContainerColor(category)
 
     Surface(
         modifier = Modifier
@@ -274,7 +349,7 @@ private fun UnifiedReminderCard(
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                     Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        color = categoryContainer,
                         shape = MaterialTheme.shapes.extraSmall
                     ) {
                         Text(
@@ -282,10 +357,21 @@ private fun UnifiedReminderCard(
                             modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.tiny),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = categoryOnContainer
                         )
                     }
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (tags.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+                        tags.take(2).forEach { tag ->
+                            Text(
+                                text = "#$tag",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
             }
 
