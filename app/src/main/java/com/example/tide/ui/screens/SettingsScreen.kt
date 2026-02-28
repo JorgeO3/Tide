@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -31,9 +33,15 @@ import androidx.navigation.NavController
 import com.example.tide.R
 import com.example.tide.ui.theme.extendedColorScheme
 import com.example.tide.ui.theme.spacing
+import com.example.tide.settings.AppLanguage
+import com.example.tide.settings.CategoryColorStyle
+import com.example.tide.settings.CategoryColorToken
+import com.example.tide.settings.FocusProfile
 import com.example.tide.settings.QuietHoursMode
+import com.example.tide.settings.ThemeMode
 import com.example.tide.ui.navigation.TideRoutes
 import com.example.tide.ui.viewmodel.SettingsViewModel
+import com.example.tide.util.CategoryColorCodec
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -56,6 +64,11 @@ fun SettingsScreen(
     
     var activeTimeField by remember { mutableStateOf<TimeField?>(null) }
     var showRollingWindowDialog by remember { mutableStateOf(false) }
+    var colorCategoryDraft by remember { mutableStateOf("") }
+    var colorTokenDraft by remember { mutableStateOf(CategoryColorToken.PRIMARY) }
+    val categoryColorMappings = remember(state.categoryColorOverrides) {
+        CategoryColorCodec.decode(state.categoryColorOverrides)
+    }
 
     LaunchedEffect(vm) {
         vm.messages.collect { snackbarHostState.showSnackbar(it) }
@@ -166,6 +179,162 @@ fun SettingsScreen(
                     }
 
                     SettingsItem(
+                        icon = Icons.Rounded.Palette,
+                        title = stringResource(R.string.settings_theme_mode),
+                        subtitle = when (state.themeMode) {
+                            ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+                            ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+                            ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+                        }
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            FilterChip(
+                                selected = state.themeMode == ThemeMode.SYSTEM,
+                                onClick = { vm.updateThemeMode(ThemeMode.SYSTEM) },
+                                label = { Text(stringResource(R.string.settings_theme_system)) },
+                                shape = MaterialTheme.shapes.small
+                            )
+                            FilterChip(
+                                selected = state.themeMode == ThemeMode.LIGHT,
+                                onClick = { vm.updateThemeMode(ThemeMode.LIGHT) },
+                                label = { Text(stringResource(R.string.settings_theme_light)) },
+                                shape = MaterialTheme.shapes.small
+                            )
+                            FilterChip(
+                                selected = state.themeMode == ThemeMode.DARK,
+                                onClick = { vm.updateThemeMode(ThemeMode.DARK) },
+                                label = { Text(stringResource(R.string.settings_theme_dark)) },
+                                shape = MaterialTheme.shapes.small
+                            )
+                        }
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.ColorLens,
+                        title = stringResource(R.string.settings_dynamic_color),
+                        subtitle = stringResource(R.string.settings_dynamic_color_desc)
+                    ) {
+                        Switch(
+                            checked = state.useDynamicColor,
+                            onCheckedChange = vm::updateDynamicColor
+                        )
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = stringResource(R.string.settings_category_colors),
+                        subtitle = if (state.categoryColorStyle == CategoryColorStyle.EXPRESSIVE) {
+                            stringResource(R.string.settings_category_colors_expressive)
+                        } else {
+                            stringResource(R.string.settings_category_colors_soft)
+                        }
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            FilterChip(
+                                selected = state.categoryColorStyle == CategoryColorStyle.EXPRESSIVE,
+                                onClick = { vm.updateCategoryColorStyle(CategoryColorStyle.EXPRESSIVE) },
+                                label = { Text(stringResource(R.string.settings_category_colors_expressive)) },
+                                shape = MaterialTheme.shapes.small
+                            )
+                            FilterChip(
+                                selected = state.categoryColorStyle == CategoryColorStyle.SOFT,
+                                onClick = { vm.updateCategoryColorStyle(CategoryColorStyle.SOFT) },
+                                label = { Text(stringResource(R.string.settings_category_colors_soft)) },
+                                shape = MaterialTheme.shapes.small
+                            )
+                        }
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.Category,
+                        title = stringResource(R.string.settings_category_map_title),
+                        subtitle = stringResource(
+                            R.string.settings_category_map_subtitle,
+                            categoryColorMappings.size
+                        )
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            OutlinedTextField(
+                                value = colorCategoryDraft,
+                                onValueChange = { colorCategoryDraft = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.medium,
+                                label = { Text(stringResource(R.string.settings_category_map_category_label)) }
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                                items(CategoryColorToken.entries, key = { it.name }) { token ->
+                                    FilterChip(
+                                        selected = colorTokenDraft == token,
+                                        onClick = { colorTokenDraft = token },
+                                        label = { Text(token.name.lowercase().replaceFirstChar { ch -> ch.uppercase() }) },
+                                        shape = MaterialTheme.shapes.small
+                                    )
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                                Button(
+                                    onClick = {
+                                        vm.setCategoryColorMapping(colorCategoryDraft, colorTokenDraft)
+                                        colorCategoryDraft = ""
+                                    },
+                                    enabled = colorCategoryDraft.isNotBlank(),
+                                    shape = MaterialTheme.shapes.small
+                                ) {
+                                    Text(stringResource(R.string.action_apply))
+                                }
+                            }
+                            categoryColorMappings.entries.take(8).forEach { entry ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = entry.key,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = entry.value.name.lowercase().replaceFirstChar { it.uppercase() },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        IconButton(onClick = { vm.removeCategoryColorMapping(entry.key) }) {
+                                            Icon(Icons.Rounded.DeleteOutline, null)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.Language,
+                        title = stringResource(R.string.settings_language),
+                        subtitle = if (state.appLanguage == AppLanguage.ENGLISH) {
+                            stringResource(R.string.settings_lang_english)
+                        } else {
+                            stringResource(R.string.settings_lang_spanish)
+                        }
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            FilterChip(
+                                selected = state.appLanguage == AppLanguage.ENGLISH,
+                                onClick = { vm.updateAppLanguage(AppLanguage.ENGLISH) },
+                                label = { Text(stringResource(R.string.settings_lang_english)) },
+                                shape = MaterialTheme.shapes.small
+                            )
+                            FilterChip(
+                                selected = state.appLanguage == AppLanguage.SPANISH,
+                                onClick = { vm.updateAppLanguage(AppLanguage.SPANISH) },
+                                label = { Text(stringResource(R.string.settings_lang_spanish)) },
+                                shape = MaterialTheme.shapes.small
+                            )
+                        }
+                    }
+
+                    SettingsItem(
                         icon = Icons.Rounded.Bedtime,
                         title = stringResource(R.string.settings_quiet_hours),
                         subtitle = "${formatTime(state.quietHoursStart, state.use24HourFormat)} - ${formatTime(state.quietHoursEnd, state.use24HourFormat)}",
@@ -191,6 +360,119 @@ fun SettingsScreen(
                                 shape = MaterialTheme.shapes.small
                             )
                         }
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.Psychology,
+                        title = stringResource(R.string.settings_focus_profile),
+                        subtitle = when (state.focusProfile) {
+                            FocusProfile.ALL -> stringResource(R.string.settings_profile_all)
+                            FocusProfile.WORK -> stringResource(R.string.settings_profile_work)
+                            FocusProfile.PERSONAL -> stringResource(R.string.settings_profile_personal)
+                            FocusProfile.NIGHT -> stringResource(R.string.settings_profile_night)
+                        }
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+                                FilterChip(
+                                    selected = state.focusProfile == FocusProfile.ALL,
+                                    onClick = { vm.updateFocusProfile(FocusProfile.ALL) },
+                                    label = { Text(stringResource(R.string.settings_profile_all)) },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                                FilterChip(
+                                    selected = state.focusProfile == FocusProfile.WORK,
+                                    onClick = { vm.updateFocusProfile(FocusProfile.WORK) },
+                                    label = { Text(stringResource(R.string.settings_profile_work)) },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+                                FilterChip(
+                                    selected = state.focusProfile == FocusProfile.PERSONAL,
+                                    onClick = { vm.updateFocusProfile(FocusProfile.PERSONAL) },
+                                    label = { Text(stringResource(R.string.settings_profile_personal)) },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                                FilterChip(
+                                    selected = state.focusProfile == FocusProfile.NIGHT,
+                                    onClick = { vm.updateFocusProfile(FocusProfile.NIGHT) },
+                                    label = { Text(stringResource(R.string.settings_profile_night)) },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                            }
+                        }
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.Workspaces,
+                        title = stringResource(R.string.settings_focus_keywords),
+                        subtitle = stringResource(R.string.settings_focus_keywords_desc)
+                    ) {
+                        OutlinedTextField(
+                            value = state.focusWorkKeywords,
+                            onValueChange = vm::updateFocusWorkKeywords,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            label = { Text(stringResource(R.string.settings_focus_keywords_label)) }
+                        )
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.Block,
+                        title = stringResource(R.string.settings_focus_muted_tags),
+                        subtitle = stringResource(R.string.settings_focus_muted_tags_desc)
+                    ) {
+                        OutlinedTextField(
+                            value = state.focusMutedTags,
+                            onValueChange = vm::updateFocusMutedTags,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            label = { Text(stringResource(R.string.settings_focus_muted_tags_label)) }
+                        )
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.CheckCircleOutline,
+                        title = stringResource(R.string.settings_focus_work_allowed_tags),
+                        subtitle = stringResource(R.string.settings_focus_work_allowed_tags_desc)
+                    ) {
+                        OutlinedTextField(
+                            value = state.focusWorkAllowedTags,
+                            onValueChange = vm::updateFocusWorkAllowedTags,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            label = { Text(stringResource(R.string.settings_focus_work_allowed_tags_label)) }
+                        )
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.DoNotDisturbAlt,
+                        title = stringResource(R.string.settings_focus_personal_blocked_tags),
+                        subtitle = stringResource(R.string.settings_focus_personal_blocked_tags_desc)
+                    ) {
+                        OutlinedTextField(
+                            value = state.focusPersonalBlockedTags,
+                            onValueChange = vm::updateFocusPersonalBlockedTags,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            label = { Text(stringResource(R.string.settings_focus_personal_blocked_tags_label)) }
+                        )
+                    }
+
+                    SettingsItem(
+                        icon = Icons.Rounded.NightsStay,
+                        title = stringResource(R.string.settings_focus_night_important_only),
+                        subtitle = stringResource(R.string.settings_focus_night_important_only_desc)
+                    ) {
+                        Switch(
+                            checked = state.focusNightAllowImportantOnly,
+                            onCheckedChange = vm::updateFocusNightAllowImportantOnly
+                        )
                     }
 
                     SettingsItem(
@@ -270,6 +552,43 @@ fun SettingsScreen(
 
             item {
                 SettingsSection(title = stringResource(R.string.settings_advanced)) {
+                    SettingsItem(
+                        icon = Icons.Rounded.Widgets,
+                        title = stringResource(R.string.settings_widget_title),
+                        subtitle = stringResource(
+                            R.string.settings_widget_subtitle,
+                            state.widgetMaxItems
+                        )
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                            OutlinedTextField(
+                                value = state.widgetMaxItems.toString(),
+                                onValueChange = vm::updateWidgetMaxItems,
+                                label = { Text(stringResource(R.string.settings_widget_max_items_label)) },
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+                            ) {
+                                FilterChip(
+                                    selected = state.widgetShowDoneAction,
+                                    onClick = { vm.updateWidgetShowDoneAction(!state.widgetShowDoneAction) },
+                                    label = { Text(stringResource(R.string.action_done)) },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                                FilterChip(
+                                    selected = state.widgetShowSnoozeAction,
+                                    onClick = { vm.updateWidgetShowSnoozeAction(!state.widgetShowSnoozeAction) },
+                                    label = { Text(stringResource(R.string.action_snooze)) },
+                                    shape = MaterialTheme.shapes.small
+                                )
+                            }
+                        }
+                    }
+
                     SettingsActionItem(
                         icon = Icons.Rounded.Tune,
                         title = stringResource(R.string.screen_presets_title),

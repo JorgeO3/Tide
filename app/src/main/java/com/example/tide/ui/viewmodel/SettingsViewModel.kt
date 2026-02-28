@@ -5,7 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tide.data.repository.TideServiceLocator
 import com.example.tide.domain.cadence.CadenceOffsetCodec
+import com.example.tide.settings.AppLanguage
+import com.example.tide.settings.CategoryColorStyle
+import com.example.tide.settings.CategoryColorToken
+import com.example.tide.settings.FocusProfile
 import com.example.tide.settings.QuietHoursMode
+import com.example.tide.settings.ThemeMode
+import com.example.tide.util.CategoryColorCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,17 +76,73 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     customYearlyCadenceOffsets = customCadences.third
                 )
             }
+            val appearanceFlow = combine(
+                settingsRepository.themeMode,
+                settingsRepository.useDynamicColor,
+                settingsRepository.categoryColorStyle,
+                settingsRepository.categoryColorOverrides,
+                settingsRepository.appLanguage
+            ) { themeMode, useDynamicColor, categoryColorStyle, categoryColorOverrides, appLanguage ->
+                AppearanceSettingsState(
+                    themeMode = themeMode,
+                    useDynamicColor = useDynamicColor,
+                    categoryColorStyle = categoryColorStyle,
+                    categoryColorOverrides = categoryColorOverrides,
+                    appLanguage = appLanguage
+                )
+            }
+            val focusFlow = combine(
+                settingsRepository.focusWorkKeywords,
+                settingsRepository.focusMutedTags,
+                settingsRepository.focusWorkAllowedTags,
+                settingsRepository.focusPersonalBlockedTags,
+                settingsRepository.focusNightAllowImportantOnly
+            ) { focusWorkKeywords, focusMutedTags, focusWorkAllowedTags, focusPersonalBlockedTags, focusNightAllowImportantOnly ->
+                FocusRuleSettingsState(
+                    focusWorkKeywords = focusWorkKeywords,
+                    focusMutedTags = focusMutedTags,
+                    focusWorkAllowedTags = focusWorkAllowedTags,
+                    focusPersonalBlockedTags = focusPersonalBlockedTags,
+                    focusNightAllowImportantOnly = focusNightAllowImportantOnly
+                )
+            }
+            val focusProfileFlow = combine(
+                settingsRepository.focusProfile,
+                focusFlow
+            ) { focusProfile, rules ->
+                FocusSettingsState(
+                    focusProfile = focusProfile,
+                    focusWorkKeywords = rules.focusWorkKeywords,
+                    focusMutedTags = rules.focusMutedTags,
+                    focusWorkAllowedTags = rules.focusWorkAllowedTags,
+                    focusPersonalBlockedTags = rules.focusPersonalBlockedTags,
+                    focusNightAllowImportantOnly = rules.focusNightAllowImportantOnly
+                )
+            }
+            val widgetFlow = combine(
+                settingsRepository.widgetMaxItems,
+                settingsRepository.widgetShowDoneAction,
+                settingsRepository.widgetShowSnoozeAction
+            ) { widgetMaxItems, widgetShowDoneAction, widgetShowSnoozeAction ->
+                WidgetSettingsState(
+                    widgetMaxItems = widgetMaxItems,
+                    widgetShowDoneAction = widgetShowDoneAction,
+                    widgetShowSnoozeAction = widgetShowSnoozeAction
+                )
+            }
 
             combine(
                 coreFlow,
                 settingsRepository.rollingWindowDays,
                 settingsRepository.debugMode,
-                settingsRepository.use24HourFormat
-            ) { core: CoreSettingsState, 
-                rollingWindowDays: Int, 
-                debugMode: Boolean, 
-                use24h: Boolean ->
-                
+                settingsRepository.use24HourFormat,
+                focusProfileFlow
+            ) { core: CoreSettingsState,
+                rollingWindowDays: Int,
+                debugMode: Boolean,
+                use24h: Boolean,
+                focus: FocusSettingsState ->
+
                 SettingsUiState(
                     quietHoursStart = core.quietHoursStart,
                     quietHoursEnd = core.quietHoursEnd,
@@ -94,7 +156,27 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     customYearlyCadenceOffsets = core.customYearlyCadenceOffsets,
                     rollingWindowDays = rollingWindowDays,
                     debugMode = debugMode,
-                    use24HourFormat = use24h
+                    use24HourFormat = use24h,
+                    focusProfile = focus.focusProfile,
+                    focusWorkKeywords = focus.focusWorkKeywords,
+                    focusMutedTags = focus.focusMutedTags,
+                    focusWorkAllowedTags = focus.focusWorkAllowedTags,
+                    focusPersonalBlockedTags = focus.focusPersonalBlockedTags,
+                    focusNightAllowImportantOnly = focus.focusNightAllowImportantOnly
+                )
+            }.combine(widgetFlow) { state, widget ->
+                state.copy(
+                    widgetMaxItems = widget.widgetMaxItems,
+                    widgetShowDoneAction = widget.widgetShowDoneAction,
+                    widgetShowSnoozeAction = widget.widgetShowSnoozeAction
+                )
+            }.combine(appearanceFlow) { state, appearance ->
+                state.copy(
+                    themeMode = appearance.themeMode,
+                    useDynamicColor = appearance.useDynamicColor,
+                    categoryColorStyle = appearance.categoryColorStyle,
+                    categoryColorOverrides = appearance.categoryColorOverrides,
+                    appLanguage = appearance.appLanguage
                 )
             }.distinctUntilChanged()
                 .flowOn(Dispatchers.Default)
@@ -139,6 +221,126 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun updateQuietHoursMode(value: QuietHoursMode) {
         viewModelScope.launch {
             settingsRepository.setQuietHoursMode(value)
+        }
+    }
+
+    fun updateFocusProfile(value: FocusProfile) {
+        viewModelScope.launch {
+            settingsRepository.setFocusProfile(value)
+        }
+    }
+
+    fun updateThemeMode(value: ThemeMode) {
+        viewModelScope.launch {
+            settingsRepository.setThemeMode(value)
+        }
+    }
+
+    fun updateDynamicColor(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setUseDynamicColor(enabled)
+        }
+    }
+
+    fun updateCategoryColorStyle(style: CategoryColorStyle) {
+        viewModelScope.launch {
+            settingsRepository.setCategoryColorStyle(style)
+        }
+    }
+
+    fun setCategoryColorMapping(category: String, token: CategoryColorToken) {
+        val normalized = category.trim()
+        if (normalized.isBlank()) return
+        val updated = CategoryColorCodec.upsert(
+            raw = _uiState.value.categoryColorOverrides,
+            category = normalized,
+            token = token
+        )
+        viewModelScope.launch {
+            settingsRepository.setCategoryColorOverrides(updated)
+        }
+    }
+
+    fun removeCategoryColorMapping(category: String) {
+        val updated = CategoryColorCodec.remove(
+            raw = _uiState.value.categoryColorOverrides,
+            category = category
+        )
+        viewModelScope.launch {
+            settingsRepository.setCategoryColorOverrides(updated)
+        }
+    }
+
+    fun updateAppLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            settingsRepository.setAppLanguage(language)
+        }
+    }
+
+    fun updateFocusWorkKeywords(value: String) {
+        viewModelScope.launch {
+            settingsRepository.setFocusWorkKeywords(value)
+        }
+    }
+
+    fun updateFocusMutedTags(value: String) {
+        viewModelScope.launch {
+            settingsRepository.setFocusMutedTags(value)
+        }
+    }
+
+    fun updateFocusWorkAllowedTags(value: String) {
+        viewModelScope.launch {
+            settingsRepository.setFocusWorkAllowedTags(value)
+        }
+    }
+
+    fun updateFocusPersonalBlockedTags(value: String) {
+        viewModelScope.launch {
+            settingsRepository.setFocusPersonalBlockedTags(value)
+        }
+    }
+
+    fun updateFocusNightAllowImportantOnly(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setFocusNightAllowImportantOnly(enabled)
+        }
+    }
+
+    fun updateWidgetMaxItems(value: String) {
+        val parsed = value.trim().toIntOrNull()
+        if (parsed == null || parsed !in 1..8) {
+            viewModelScope.launch {
+                _messages.emit("Widget items must be between 1 and 8.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            settingsRepository.setWidgetOptions(
+                maxItems = parsed,
+                showDoneAction = _uiState.value.widgetShowDoneAction,
+                showSnoozeAction = _uiState.value.widgetShowSnoozeAction
+            )
+        }
+    }
+
+    fun updateWidgetShowDoneAction(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setWidgetOptions(
+                maxItems = _uiState.value.widgetMaxItems,
+                showDoneAction = enabled,
+                showSnoozeAction = _uiState.value.widgetShowSnoozeAction
+            )
+        }
+    }
+
+    fun updateWidgetShowSnoozeAction(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setWidgetOptions(
+                maxItems = _uiState.value.widgetMaxItems,
+                showDoneAction = _uiState.value.widgetShowDoneAction,
+                showSnoozeAction = enabled
+            )
         }
     }
 
@@ -240,6 +442,37 @@ private data class CoreSettingsState(
     val customYearlyCadenceOffsets: String
 )
 
+private data class AppearanceSettingsState(
+    val themeMode: ThemeMode,
+    val useDynamicColor: Boolean,
+    val categoryColorStyle: CategoryColorStyle,
+    val categoryColorOverrides: String,
+    val appLanguage: AppLanguage
+)
+
+private data class FocusSettingsState(
+    val focusProfile: FocusProfile,
+    val focusWorkKeywords: String,
+    val focusMutedTags: String,
+    val focusWorkAllowedTags: String,
+    val focusPersonalBlockedTags: String,
+    val focusNightAllowImportantOnly: Boolean
+)
+
+private data class FocusRuleSettingsState(
+    val focusWorkKeywords: String,
+    val focusMutedTags: String,
+    val focusWorkAllowedTags: String,
+    val focusPersonalBlockedTags: String,
+    val focusNightAllowImportantOnly: Boolean
+)
+
+private data class WidgetSettingsState(
+    val widgetMaxItems: Int,
+    val widgetShowDoneAction: Boolean,
+    val widgetShowSnoozeAction: Boolean
+)
+
 data class SettingsUiState(
     val quietHoursStart: LocalTime = LocalTime.of(22, 0),
     val quietHoursEnd: LocalTime = LocalTime.of(8, 0),
@@ -253,5 +486,19 @@ data class SettingsUiState(
     val customYearlyCadenceOffsets: String = CadenceOffsetCodec.DEFAULT_YEARLY,
     val rollingWindowDays: Int = 90,
     val debugMode: Boolean = false,
-    val use24HourFormat: Boolean = false
+    val use24HourFormat: Boolean = false,
+    val focusProfile: FocusProfile = FocusProfile.ALL,
+    val focusWorkKeywords: String = "work,office,career,project,meeting",
+    val focusMutedTags: String = "",
+    val focusWorkAllowedTags: String = "",
+    val focusPersonalBlockedTags: String = "",
+    val focusNightAllowImportantOnly: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val useDynamicColor: Boolean = true,
+    val categoryColorStyle: CategoryColorStyle = CategoryColorStyle.EXPRESSIVE,
+    val categoryColorOverrides: String = "",
+    val widgetMaxItems: Int = 5,
+    val widgetShowDoneAction: Boolean = true,
+    val widgetShowSnoozeAction: Boolean = true,
+    val appLanguage: AppLanguage = AppLanguage.ENGLISH
 )
