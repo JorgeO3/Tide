@@ -15,6 +15,7 @@ import com.example.tide.data.entity.converters.*
     entities = [
         ReminderEntity::class,
         ChecklistItemEntity::class,
+        ReminderAttachmentEntity::class,
         ScheduleEntity::class,
         ScheduledInstanceEntity::class,
         AlarmMapEntity::class,
@@ -22,7 +23,7 @@ import com.example.tide.data.entity.converters.*
         CadencePresetEntity::class,
         TemplateEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(
@@ -41,6 +42,7 @@ import com.example.tide.data.entity.converters.*
 abstract class TideDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun checklistItemDao(): ChecklistItemDao
+    abstract fun reminderAttachmentDao(): ReminderAttachmentDao
     abstract fun scheduleDao(): ScheduleDao
     abstract fun scheduledInstanceDao(): ScheduledInstanceDao
     abstract fun alarmMapDao(): AlarmMapDao
@@ -149,6 +151,31 @@ abstract class TideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `reminder_attachments` (
+                        `id` TEXT NOT NULL,
+                        `reminderId` TEXT NOT NULL,
+                        `contentUri` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `mimeType` TEXT,
+                        `sizeBytes` INTEGER,
+                        `position` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`reminderId`) REFERENCES `reminders`(`id`) ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_reminder_attachments_reminderId_position ON reminder_attachments(reminderId, position)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: TideDatabase? = null
 
@@ -167,7 +194,8 @@ abstract class TideDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
-                        MIGRATION_8_9
+                        MIGRATION_8_9,
+                        MIGRATION_9_10
                     )
                     .build().also { INSTANCE = it }
             }
